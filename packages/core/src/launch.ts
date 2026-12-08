@@ -1,3 +1,4 @@
+import {readWorldEntry,type WorldEntry} from './world-entry.ts';
 import {readUsername} from './profile-identity.ts';
 import {readPlacePostcards,type PlacePostcard} from './place-postcards.ts';
 import {readSharedTravel,sharedTravel,type SharedTravel} from './travel-profile.ts';
@@ -26,7 +27,7 @@ export type LaunchTicket={id:string;createdAt:string;ids:string[];answers:string
 export type InvitePreparation={ids:string[];answers:string[];submitted:number;startedAt:string};
 export type HomeMoment={captureId:string;image:string;capturedAt:string;city:string;country:string;ageBand:AgeBand};
 type HomeCredit={captureId:string;capturedAt:string;ageBand:AgeBand};
-export type LaunchState={placePostcards?:PlacePostcard[];version:1;startedAt:string;tickets:LaunchTicket[];invites:FriendInvite[];postcards:FriendReply[];friendCredits:FriendReply[];preparation:InvitePreparation|null;homePhotos:HomeMoment[];homeCredits:HomeCredit[];guides:CountryId[];places:string[];globalPals?:GlobalPalsPreview;globalPlay?:{activatedAt:string;source:'friends'|'simulation'};unlockPreview?:{originalDaily:DailyGame}};
+export type LaunchState={worldEntry?:WorldEntry;placePostcards?:PlacePostcard[];version:1;startedAt:string;tickets:LaunchTicket[];invites:FriendInvite[];postcards:FriendReply[];friendCredits:FriendReply[];preparation:InvitePreparation|null;homePhotos:HomeMoment[];homeCredits:HomeCredit[];guides:CountryId[];places:string[];globalPals?:GlobalPalsPreview;globalPlay?:{activatedAt:string;source:'friends'|'simulation'};unlockPreview?:{originalDaily:DailyGame}};
 export type ChallengeCrypto={nonce:()=>string;digest:(value:string)=>Promise<string>};
 export function emptyLaunch(now=new Date()):LaunchState{return {version:1,startedAt:now.toISOString(),tickets:[],invites:[],postcards:[],friendCredits:[],preparation:null,homePhotos:[],homeCredits:[],guides:[],places:[]};}
 export function enableLaunch(state:PreviewState,now=new Date()):PreviewState{
@@ -264,7 +265,7 @@ export function removeLaunchMoment(state:PreviewState,id:string):PreviewState{
 export function homeMonthShots(state:PreviewState,now=new Date()){return launchMoments(state).filter(p=>cityPhotoMonth(new Date(p.capturedAt))===cityPhotoMonth(now));}
 export function readLaunch(raw:unknown,now=new Date()):LaunchState|undefined{
  const p=raw as Partial<LaunchState>|null;if(!p||p.version!==1||!validDate(p.startedAt))return;
- const out=emptyLaunch(new Date(p.startedAt));const globalPals=readGlobalPals(p.globalPals);if(globalPals)out.globalPals=globalPals;
+ const out=emptyLaunch(new Date(p.startedAt));const entry=readWorldEntry(p.worldEntry,now);if(entry)out.worldEntry=entry;const globalPals=readGlobalPals(p.globalPals);if(globalPals)out.globalPals=globalPals;
  if(p.globalPlay&&validDate(p.globalPlay.activatedAt)&&['friends','simulation'].includes(p.globalPlay.source))out.globalPlay={activatedAt:p.globalPlay.activatedAt,source:p.globalPlay.source};
  // Adopt already-activated v12–v14 previews without resetting their current daily game.
  else if(p.unlockPreview?.originalDaily&&typeof p.unlockPreview.originalDaily==='object')out.globalPlay={activatedAt:p.startedAt!,source:'simulation'};

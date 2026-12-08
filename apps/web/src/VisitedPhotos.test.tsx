@@ -1,3 +1,4 @@
+import {withExistingFriend} from './test-existing-explorer';
 import {it,expect,vi,afterEach} from 'vitest';
 import {render,screen,within,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -6,7 +7,7 @@ import {VISITED_JPEGS as images} from '../../../packages/core/src/visited-photo-
 import {prepareVisitedPhoto} from './VisitedPhotos';
 import App from './App';
 const KEY='rymzi.preview.v1';
-function seed(withPhoto=false){let travel=travelPreview(['GB'],['JP','FR','IT']);if(withPhoto)travel=addVisitedPhoto(travel,'GB',images[0],'gb-1');const state:PreviewState={...emptyPreview(),profile:{name:'123456',avatar:'nori',ageBand:'25-30',travel},launch:emptyLaunch()};localStorage.setItem(KEY,JSON.stringify(state));window.history.replaceState(null,'','/#/home');return state;}
+function seed(withPhoto=false){let travel=travelPreview(['GB'],['JP','FR','IT']);if(withPhoto)travel=addVisitedPhoto(travel,'GB',images[0],'gb-1');const state:PreviewState={...emptyPreview(),profile:{name:'123456',avatar:'nori',ageBand:'25-30',travel},launch:emptyLaunch()};const existing=withExistingFriend(state);localStorage.setItem(KEY,JSON.stringify(existing));window.history.replaceState(null,'','/#/home');return existing;}
 const stored=()=>JSON.parse(localStorage.getItem(KEY)!) as PreviewState;
 function decodePhotos(){
  const revoke=vi.fn(),draw=vi.fn(),OriginalURL=URL;vi.stubGlobal('URL',class extends OriginalURL {static createObjectURL(){return 'blob:private-original';}static revokeObjectURL(url:string){revoke(url);}});

@@ -194,3 +194,5 @@ export * from './bottle-travel-story.ts';
 export * from './profile-identity.ts';
 
 export * from './gem-place-search.ts';
+
+export * from './world-entry.ts';

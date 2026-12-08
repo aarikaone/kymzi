@@ -1,3 +1,4 @@
+import {withExistingFriend} from './test-existing-explorer';
 import {it,expect,vi,afterEach} from 'vitest';
 import {fireEvent,render,screen,within,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,7 +6,7 @@ import {emptyPreview,emptyLaunch,travelPreview,fulfillTravelWish,stageWishPhotos
 import {VISITED_JPEGS as images} from '../../../packages/core/src/visited-photo-fixture';
 import App from './App';
 const KEY='rymzi.preview.v1';
-function seed(connected=false){const travel={...travelPreview(['GB'],['JP']),wishlist:[{cityId:'JP' as const,attractionIds:['jp-1','jp-2','jp-3']}]};let state:PreviewState={...emptyPreview(),profile:{name:'123456',avatar:'nori',ageBand:'25-30',travel},launch:emptyLaunch()};if(connected)state=seedGlobalPals(simulatePalUnlock(state));localStorage.setItem(KEY,JSON.stringify(state));window.history.replaceState(null,'','/#/home');return state;}
+function seed(connected=false){const travel={...travelPreview(['GB'],['JP']),wishlist:[{cityId:'JP' as const,attractionIds:['jp-1','jp-2','jp-3']}]};let state:PreviewState={...emptyPreview(),profile:{name:'123456',avatar:'nori',ageBand:'25-30',travel},launch:emptyLaunch()};state=withExistingFriend(state);if(connected)state=seedGlobalPals(simulatePalUnlock(state));localStorage.setItem(KEY,JSON.stringify(state));window.history.replaceState(null,'','/#/home');return state;}
 const stored=()=>JSON.parse(localStorage.getItem(KEY)!) as PreviewState;
 function decodePhotos(duplicate=false){let next=0;const OriginalURL=URL;vi.stubGlobal('URL',class extends OriginalURL {static createObjectURL(){return 'blob:private-original';}static revokeObjectURL(){}});vi.stubGlobal('Image',class {naturalWidth=1600;naturalHeight=1200;onload?:()=>void;set src(_value:string){queueMicrotask(()=>this.onload?.());}});vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue({drawImage:vi.fn(),fillRect:vi.fn()} as unknown as CanvasRenderingContext2D);vi.spyOn(HTMLCanvasElement.prototype,'toDataURL').mockImplementation(()=>images[duplicate?0:next++]);}
 async function editWishlist(u:ReturnType<typeof userEvent.setup>){if(!screen.queryByRole('button',{name:'Edit travel wishlist'}))await u.click(screen.getByRole('button',{name:'Profile'}));await u.click(screen.getByRole('button',{name:'Edit travel wishlist'}));}
