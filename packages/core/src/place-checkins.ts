@@ -1,3 +1,4 @@
+import {cleanPlaceVenue,type PlaceVenue} from './place-venue.ts';
 import {cleanCityJpeg} from './photos.ts';
 import {profileDisplayName} from './profile-identity.ts';
 import {circleFriends} from './receiver-preview.ts';
@@ -13,11 +14,11 @@ export const MONTHLY_CHECKIN_GOAL=3;
 export const MAX_GEM_PHOTOS=5;
 export type PlacePhoto={id:string;image:string};
 export type PlaceLocation={city:string;country:string;area?:string;address?:string;placePin?:{latitude:number;longitude:number};countryCode?:string;source:'device'|'manual'|'maps'};
-export type PlaceDraft={id:string;name:string;categoryId:PlaceCategoryId;location:PlaceLocation;illustration?:string;photos?:PlacePhoto[];sharedWith?:string[];maps?:MapsPlaceLink;tip?:string};
+export type PlaceDraft={id:string;name:string;categoryId:PlaceCategoryId;location:PlaceLocation;illustration?:string;photos?:PlacePhoto[];sharedWith?:string[];maps?:MapsPlaceLink;tip?:string;venue?:PlaceVenue};
 export type PlaceCheckIn=PlaceDraft & {checkedInAt:string;ageBand:AgeBand};
 export type PlaceFavoriteAction={placeId:string;ownerId:string;actorId:string;active:boolean;at:string};
 export type PlaceJournal={version:1;startedMonth:string;sharingStartedMonth?:string;receivedFavs?:PlaceFavEvent[];favHistory?:PlaceFavoriteAction[];entries:PlaceCheckIn[];savedIds:string[];seenIds:string[]};
-export type PlaceFeedItem=PlaceCheckIn & {alias:string;you:boolean;peerId?:string;circleFriendId?:string;authorAvatar?:AvatarId;countryId?:CountryId;artworkId?:string;preview?:boolean};
+export type PlaceFeedItem=PlaceCheckIn & {alias:string;you:boolean;activity?:'check-in'|'memory';peerId?:string;circleFriendId?:string;authorAvatar?:AvatarId;countryId?:CountryId;artworkId?:string;preview?:boolean};
 export const checkInMonth=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
 const monthValid=(s:unknown):s is string=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 export function emptyPlaceJournal(now=new Date()):PlaceJournal{return {version:1,startedMonth:checkInMonth(now),sharingStartedMonth:checkInMonth(now),entries:[],savedIds:[],seenIds:[]};}
@@ -37,7 +38,7 @@ export function cleanPlaceDraft(raw:PlaceDraft):PlaceDraft{
  const illustration=typeof raw.illustration==='string'&&raw.illustration.length<=2_000_000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(raw.illustration)?raw.illustration:undefined;
  let photos:PlacePhoto[]|undefined;
  if(raw.photos!==undefined){if(!Array.isArray(raw.photos)||raw.photos.length>MAX_GEM_PHOTOS)throw new Error('Add up to 5 photos.');const ids=new Set<string>();photos=raw.photos.map(photo=>{const photoId=text(photo?.id,100);if(!photoId||ids.has(photoId))throw new Error('Choose another photo.');ids.add(photoId);return {id:photoId,image:cleanCityJpeg(photo.image)};});}
- return {id,name,categoryId:raw.categoryId,...(photos?.length?{photos}:{}),...(tip?{tip}:{}),...(Array.isArray(raw.sharedWith)?{sharedWith:[...new Set(raw.sharedWith.filter(id=>typeof id==='string'&&id.length<100))].slice(-100)}:{}),location:cleanPlaceLocation(raw.location),...(raw.maps?{maps:parseMapsPlaceLink(raw.maps.url)}:{}),...(illustration?{illustration}:{})};
+ return {id,name,categoryId:raw.categoryId,...(raw.venue?{venue:cleanPlaceVenue(raw.venue)}:{}),...(photos?.length?{photos}:{}),...(tip?{tip}:{}),...(Array.isArray(raw.sharedWith)?{sharedWith:[...new Set(raw.sharedWith.filter(id=>typeof id==='string'&&id.length<100))].slice(-100)}:{}),location:cleanPlaceLocation(raw.location),...(raw.maps?{maps:parseMapsPlaceLink(raw.maps.url)}:{}),...(illustration?{illustration}:{})};
 }
 function placeKey(p:PlaceDraft){return [p.name,p.location.city,p.location.country].map(x=>x.normalize('NFKC').trim().toLocaleLowerCase().replace(/\s+/g,' ')).join('|');}
 export function readPlaceJournal(value:unknown,now=new Date()):PlaceJournal{
@@ -74,15 +75,15 @@ export function confirmPlaceCheckIn(state:PreviewState,draft:PlaceDraft,now=new 
 export function placeCountryId(p:PlaceDraft):CountryId|undefined{return COUNTRIES.find(c=>c.city.toLowerCase()===p.location.city.toLowerCase()&&(c.name.toLowerCase()===p.location.country.toLowerCase()||c.id===p.location.countryCode))?.id;}
 export function placeCheckInFeed(state:PreviewState,countryId?:CountryId,now=new Date()):PlaceFeedItem[]{
  if(!state.profile)return [];
- const own=ownPlaceCheckIns(state).map(p=>({...p,alias:'You',you:true,countryId:placeCountryId(p)}));
+ const own=ownPlaceCheckIns(state).map(p=>({...p,...(p.venue?{activity:'check-in' as const}:{}),alias:'You',you:true,countryId:placeCountryId(p)}));
  const pals=state.profile.ageBand==='10-12'?[]:palSummaries(state);
  const examples:PlaceFeedItem[]=pals.flatMap((pal,i)=>{
-  const attraction=attractionsForCountry(pal.countryId)[i%4],country=countryById(pal.countryId)!;
-  return [{id:`pal-place:${state.profile!.ageBand}:${pal.id}:${attraction.id}`,name:attraction.name,categoryId:attraction.kind.toLowerCase().includes('park')?'park':'attraction',location:{city:country.city,country:country.name,countryCode:country.id,source:'manual'},checkedInAt:new Date(now.getTime()-(i+1)*3_600_000).toISOString(),ageBand:state.profile!.ageBand,alias:pal.alias,you:false,peerId:pal.id,countryId:pal.countryId,artworkId:attraction.id,maps:parseMapsPlaceLink(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(attraction.name+', '+country.city+', '+country.name)}`),preview:true}];
+  const attraction=attractionsForCountry(pal.countryId)[i%4],country=countryById(pal.countryId)!,activity:PlaceFeedItem['activity']=i%3===1?'memory':'check-in';
+  return [{activity,id:`pal-place:${state.profile!.ageBand}:${pal.id}:${attraction.id}`,name:attraction.name,categoryId:attraction.kind.toLowerCase().includes('park')?'park':'attraction',location:{city:country.city,country:country.name,countryCode:country.id,source:'manual'},checkedInAt:new Date(now.getTime()-(i+1)*3_600_000).toISOString(),ageBand:state.profile!.ageBand,alias:pal.alias,you:false,peerId:pal.id,countryId:pal.countryId,artworkId:attraction.id,maps:parseMapsPlaceLink(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(attraction.name+', '+country.city+', '+country.name)}`),preview:true}];
  });
  const circle:PlaceFeedItem[]=circleFriends(state).map(friend=>{
   const attraction=attractionsForCountry(friend.countryId)[0];
-  return {id:`circle-place:${state.profile!.ageBand}:${friend.name}:${attraction.id}`,name:attraction.name,categoryId:'attraction',location:{city:friend.city,country:friend.country,countryCode:friend.countryId,source:'manual'},checkedInAt:friend.connectedAt,ageBand:state.profile!.ageBand,alias:profileDisplayName(friend),you:false,circleFriendId:friend.id,authorAvatar:friend.avatar,countryId:friend.countryId,artworkId:attraction.id,maps:parseMapsPlaceLink(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(attraction.name+', '+friend.city+', '+friend.country)}`),preview:true};
+  return {activity:'memory' as const,id:`circle-place:${state.profile!.ageBand}:${friend.name}:${attraction.id}`,name:attraction.name,categoryId:'attraction',location:{city:friend.city,country:friend.country,countryCode:friend.countryId,source:'manual'},checkedInAt:friend.connectedAt,ageBand:state.profile!.ageBand,alias:profileDisplayName(friend),you:false,circleFriendId:friend.id,authorAvatar:friend.avatar,countryId:friend.countryId,artworkId:attraction.id,maps:parseMapsPlaceLink(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(attraction.name+', '+friend.city+', '+friend.country)}`),preview:true};
  });
  return [...own,...circle,...examples].filter(p=>!countryId||p.countryId===countryId);
 }
@@ -106,3 +107,6 @@ export function placeInterests(state:PreviewState,now=new Date()){
 }
 export function unseenPlaceCheckIns(state:PreviewState,id:CountryId,now=new Date()){return placeCheckInFeed(state,id,now).filter(p=>!p.you&&!(state.placeJournal?.seenIds??[]).includes(p.id)).length;}
 export function markPlaceCheckInsSeen(state:PreviewState,id:CountryId,now=new Date()):PreviewState{const journal=state.placeJournal??emptyPlaceJournal(now);return {...state,placeJournal:{...journal,seenIds:[...new Set([...journal.seenIds,...placeCheckInFeed(state,id,now).map(p=>p.id)])].slice(-500)}};}
+
+/** A contextual draft only; opening Message never sends it. */
+export function placeMessageQuestion(state:PreviewState,peerId:string,placeId?:string,now=new Date()){const place=placeId?placeCheckInFeed(state,undefined,now).find(p=>p.id===placeId&&p.peerId===peerId&&!p.you):undefined;return place?`Any tips for visiting ${place.name}?`:'';}

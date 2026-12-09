@@ -35,6 +35,6 @@ it('keeps one updates bell in the top bar across root tabs and returns to the or
  expect(screen.getByRole('heading',{name:'City updates.'})).toBeTruthy();
  await user.click(screen.getByRole('button',{name:'Go back'}));
  expect(screen.getByRole('button',{name:'Roamies'}).getAttribute('aria-current')).toBe('page');
- expect(screen.getByRole('navigation').querySelectorAll('button')).toHaveLength(4);expect(document.querySelector('.floating-nav')).toBeNull();
+ expect(screen.getByRole('navigation').querySelectorAll('button')).toHaveLength(5);expect(document.querySelector('.floating-nav')).toBeNull();
  expect(data().daily.playsToday).toBe(1);
 });

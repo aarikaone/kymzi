@@ -114,7 +114,7 @@ export async function answerFriendInvite(invite:FriendInvite,profile:Profile,ans
  invite=readFriendInvite(invite,now);if(invite.kind==='friend')throw new Error('Join this friend directly. No game is needed.');if(invite.ids.some((id,i)=>{const q=questionById(id);return q&&!validQuestionChoice(q,answers[i]);}))throw new Error('Pick one of the six choices.');if(profile.ageBand==='10-12')throw new Error('Your city journey stays private.');if(profile.name===invite.person.name)throw new Error('Open this link with a friend to compare your answers.');
  return readFriendReply({version:1,invite,id:crypto.nonce(),completedAt:now.toISOString(),playCityId,person:publicPerson(profile),hashes:await commitments(invite.id,invite.ids,answers,crypto)},now);
 }
-export function friendScore(reply:FriendReply){if(reply.invite.kind==='friend')return {matched:[] as boolean[],shared:0,total:0 as const,percentage:0,connects:reply.person.name!==reply.invite.person.name};const matched=reply.invite.hashes.map((h,i)=>h===reply.hashes[i]),shared=matched.filter(Boolean).length;return {matched,shared,total:3 as const,percentage:Math.round(shared/3*100),connects:shared/3>=.5};}
+export function friendScore(reply:FriendReply){if(reply.invite.kind==='friend')return {matched:[] as boolean[],shared:0,total:0 as const,percentage:0,connects:false};const matched=reply.invite.hashes.map((h,i)=>h===reply.hashes[i]),shared=matched.filter(Boolean).length;return {matched,shared,total:3 as const,percentage:Math.round(shared/3*100),connects:shared/3>=.5};}
 /** Open the sender's illustrated travel day only after two answers match.
  * Resolve the six reviewed choices locally; no network or billed generation is used. */
 export async function openFriendPostcard(raw:FriendReply,crypto:Pick<ChallengeCrypto,'digest'>){
@@ -138,7 +138,7 @@ export function collectPostcard(state:PreviewState,reply:FriendReply,now=new Dat
  const launch=state.launch??emptyLaunch(now),owner=reply.invite.person.name===state.profile.name,guest=reply.person.name===state.profile.name;
  if(!guest&&(!owner||!launch.invites.some(i=>i.id===reply.invite.id&&challengeToken(i)===challengeToken(reply.invite))))throw new Error('This postcard belongs to another challenge.');
  if(launch.postcards.some(p=>p.id===reply.id))return state;
- // A friend postcard never creates a global pal, a match proof or photo/chat access.
+ // Joining through an invite is referral credit, never a connection or match proof.
  const next={...state,launch:{...launch,postcards:[...launch.postcards,reply].slice(-50)}};
  const credited={...next,launch:{...next.launch,friendCredits:palFindingProgress(next).friends}};return palFindingProgress(credited).unlocked?simulatePalUnlock(credited,now):credited;
 }
@@ -150,16 +150,16 @@ function ownsReturnedInvite(launch:LaunchState,reply:FriendReply){return launch.
  * Credits are local prototype records, not authenticated user registrations. */
 export function palFindingProgress(state:PreviewState){
  const owner=state.profile?.name,eligible=!!state.profile&&state.profile.ageBand!=='10-12',friends:FriendReply[]=[],seen=new Set<string>();
- const add=(reply:FriendReply)=>{if(!owner||reply.invite.person.name!==owner||reply.person.name===owner||!friendScore(reply).connects||seen.has(reply.person.name))return;seen.add(reply.person.name);friends.push(reply);};
- if(eligible&&state.launch){for(const reply of state.launch.friendCredits??[]){add(reply);if(friends.length===PAL_FINDING_FRIEND_GOAL)break;}for(const reply of state.launch.postcards){if(friends.length===PAL_FINDING_FRIEND_GOAL)break;if(ownsReturnedInvite(state.launch,reply))add(reply);}}
+ const add=(reply:FriendReply)=>{if(!owner||reply.invite.person.name!==owner||reply.person.name===owner||(reply.invite.kind!=='friend'&&!friendScore(reply).connects)||seen.has(reply.person.name))return;seen.add(reply.person.name);friends.push(reply);};
+ if(eligible&&state.launch){for(const reply of state.launch.friendCredits??[])add(reply);for(const reply of state.launch.postcards)if(ownsReturnedInvite(state.launch,reply))add(reply);}
  const count=Math.min(PAL_FINDING_FRIEND_GOAL,friends.length);
  const unlocked=eligible&&count>=PAL_FINDING_FRIEND_GOAL,activated=eligible&&!!state.launch?.globalPlay,simulated=activated&&state.launch?.globalPlay?.source==='simulation';
  return {count,goal:PAL_FINDING_FRIEND_GOAL,remaining:PAL_FINDING_FRIEND_GOAL-count,eligible,unlocked,activated,simulated,canPlay:unlocked||activated,friends};
 }
-/** Both sides see a joined friend. Referral progress still counts only the inviter's joins. */
+/** Only an answered, matching postcard creates a connection. Joining through an invite is referral credit only. */
 export function invitedFriends(state:PreviewState):Array<FriendReply&{relationship:'friend'}>{
  const owner=state.profile?.name;if(!owner||state.profile?.ageBand==='10-12')return [];
- const rows=[...palFindingProgress(state).friends,...(state.launch?.postcards??[]).filter(r=>r.invite.kind==='friend'&&(r.invite.person.name===owner||r.person.name===owner))],seen=new Set<string>();
+ const rows=[...palFindingProgress(state).friends,...(state.launch?.postcards??[])].filter(r=>r.invite.kind!=='friend'&&friendScore(r).connects&&(r.invite.person.name===owner||r.person.name===owner)),seen=new Set<string>();
  return rows.flatMap(reply=>{const other=reply.person.name===owner?reply.invite.person:reply.person;if(other.name===owner||seen.has(other.name))return [];seen.add(other.name);return [{...reply,person:other,relationship:'friend' as const}];});
 }
 /** The requested simulation permanently activates the local global-play experience.
@@ -272,8 +272,8 @@ export function readLaunch(raw:unknown,now=new Date()):LaunchState|undefined{
  for(const t of Array.isArray(p.tickets)?p.tickets.slice(-25):[]){try{if(typeof t.id!=='string'||t.id.length>120||!validDate(t.createdAt)||!knownSet(t.ids))continue;cleanAnswers(t.answers);out.tickets.push({id:t.id,createdAt:t.createdAt,ids:[...t.ids],answers:t.answers.map(a=>a.trim())});}catch{}}
  for(const i of Array.isArray(p.invites)?p.invites.slice(-30):[]){try{const invite=readFriendInvite(i,new Date(i.createdAt));if(!out.invites.some(x=>x.id===invite.id))out.invites.push(invite);}catch{}}
  for(const r of Array.isArray(p.postcards)?p.postcards.slice(-50):[]){try{const reply=readFriendReply(r,new Date(r.completedAt));if(!out.postcards.some(x=>x.id===reply.id))out.postcards.push(reply);}catch{}}
- const credits=[...(Array.isArray(p.friendCredits)?p.friendCredits.slice(0,5):[]),...out.postcards.filter(r=>ownsReturnedInvite(out,r))];
- for(const raw of credits){try{const reply=readFriendReply(raw,new Date(raw.completedAt));if(reply.person.name===reply.invite.person.name||out.friendCredits.some(r=>r.person.name===reply.person.name))continue;out.friendCredits.push(reply);if(out.friendCredits.length===5)break;}catch{}}
+ const credits=[...(Array.isArray(p.friendCredits)?p.friendCredits.slice(0,1000):[]),...out.postcards.filter(r=>ownsReturnedInvite(out,r))];
+ for(const raw of credits){try{const reply=readFriendReply(raw,new Date(raw.completedAt));if(reply.person.name===reply.invite.person.name||out.friendCredits.some(r=>r.person.name===reply.person.name))continue;out.friendCredits.push(reply);if(out.friendCredits.length===1000)break;}catch{}}
  const prep=p.preparation;
  if(prep&&validSet(prep.ids)&&validDate(prep.startedAt)&&Array.isArray(prep.answers)&&prep.answers.length===3&&prep.answers.every(a=>typeof a==='string'&&a.length<=40)){
   const firstEmpty=prep.answers.findIndex(a=>!a.trim()),submitted=Math.max(0,Math.min(3,Number.isInteger(prep.submitted)?prep.submitted:0,firstEmpty<0?3:firstEmpty));

@@ -11,7 +11,7 @@ import {NativeAttractionImage} from './NativeAttractionImage';
 import {avatarImages} from './avatarAssets';
 import {Hand,PageHeading} from './Typography';
 import {NIGHT_THEME as C} from './theme';
-function Page({children}:{children:React.ReactNode}){return <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:C.ground}}><ScrollView contentContainerStyle={{flexGrow:1,paddingHorizontal:24,paddingTop:18,paddingBottom:20,gap:17}}>{children}</ScrollView></SafeAreaView>;}
+function Page({children}:{children:React.ReactNode}){return <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:C.ground}}><ScrollView contentContainerStyle={{flexGrow:1,paddingHorizontal:24,paddingTop:18,paddingBottom:20,gap:17}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{children}</ScrollView></SafeAreaView>;}
 function Action({label,onPress,disabled=false,quiet=false}:{label:string;onPress:()=>void;disabled?:boolean;quiet?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={{minHeight:quiet?40:58,borderRadius:19,paddingHorizontal:14,backgroundColor:quiet?'transparent':C.accent,alignItems:'center',justifyContent:'center',opacity:disabled?.4:1}}><Text style={{fontSize:quiet?15:19,fontWeight:quiet?'500':'600',color:quiet?C.accent:C.primaryInk}}>{label}</Text></Pressable>;}
 export function NativeGlobalHome({state,now,onPlay,onTasks,onCheckIn}:{state:PreviewState;now:Date;onPlay:()=>void;onTasks:()=>void;onCheckIn:()=>void}){
  const {left,resuming}=discoveryAllowance(state,now);
@@ -39,7 +39,7 @@ export function NativeGlobalCities({state,onCity,onPhotos,onPlay,onCheckIn,onGui
    </View>;
   })}</View>:<View style={E.empty}><Ionicons name="globe-outline" size={55} color={C.accent}/><PageHeading style={E.emptyTitle}>Unlock your first place.</PageHeading><Action label="Unlock a place" onPress={onPlay}/></View>}
   <Action quiet label={guides?'Hide guides':'City guides'} onPress={()=>setGuides(!guides)}/>
-  {guides&&<View style={E.grid}>{LAUNCH_GUIDES.map(id=><Pressable accessibilityRole="button" accessibilityLabel={`Explore ${countryById(id)!.city} guide`} key={id} onPress={()=>onGuide(id)} style={E.guide}><NativeAttractionImage id={attractionsForCountry(id)[0].id} style={{height:135,width:'100%',borderRadius:0}}/><View style={{padding:12,gap:5}}><Text style={{fontSize:11,color:C.muted}}>City guide</Text><Text style={{fontSize:19,color:C.ink}}>{countryById(id)!.city}</Text></View></Pressable>)}</View>}
+  {guides&&<View style={E.grid}>{LAUNCH_GUIDES.map(id=><Pressable accessibilityRole="button" accessibilityLabel={`Explore ${countryById(id)!.city} guide`} key={id} onPress={()=>onGuide(id)} style={E.guide}><NativeAttractionImage id={attractionsForCountry(id)[0].id} style={{height:135,width:'100%',borderRadius:0}}/><View style={{padding:12,gap:5}}><Text style={{fontSize:19,color:C.ink}}>{countryById(id)!.city}</Text></View></Pressable>)}</View>}
  </Page>;
 }
 function CityPals({pals,onPal,compact}:{pals:PalSummary[];onPal:(id:string)=>void;compact:boolean}){

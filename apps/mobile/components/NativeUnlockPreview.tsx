@@ -31,7 +31,7 @@ export function NativeUnlockPreview({active,onActivate,onReset,onClose,onPlay,wa
  function replay(){setError('');setPhase('adding');setRun(n=>n+1);}
  async function reset(){setPhase('unlocking');try{await onReset();onClose();}catch(e){setError((e as Error).message);setPhase('error');}}
  const complete=phase==='complete',size=compact?178:200;
- return <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:C.ground}}><ScrollView contentContainerStyle={{flexGrow:1,paddingHorizontal:24,paddingTop:18,paddingBottom:18,gap:compact?13:18}}>
+ return <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:C.ground}}><ScrollView contentContainerStyle={{flexGrow:1,paddingHorizontal:24,paddingTop:18,paddingBottom:18,gap:compact?13:18}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={{gap:12}}><Text style={{fontSize:10,lineHeight:16,letterSpacing:2,color:C.lavender}}>UNLOCK PREVIEW</Text><PageHeading accessibilityRole="header" style={{fontSize:compact?35:39,lineHeight:compact?39:43,fontWeight:'600',letterSpacing:-1.3,color:C.ink}}>{complete?'Meet Roamies':'Five friends.'}{'\n'}<Hand style={{fontSize:compact?46:50,lineHeight:compact?49:54,color:C.accent}}>{complete?'Unlocked.':'A whole world.'}</Hand></PageHeading></View>
   <View style={{flex:1,minHeight:compact?245:270,alignItems:'center',justifyContent:'center',gap:18}}>
    <View accessibilityRole="progressbar" accessibilityLabel="Simulated friend unlock progress" accessibilityValue={{min:0,max:5,now:count,text:complete?'Worldwide matching unlocked':`${count} of 5 simulated friends added`}} style={{height:size,width:size,alignItems:'center',justifyContent:'center'}}>

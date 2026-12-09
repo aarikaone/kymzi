@@ -6,7 +6,7 @@ import './visited-photos.css';
 import {publicCdnImage} from '@rymzi/core';
 import {TravelCityArt,GuidePlaceArt} from './TravelArt';
 import {useCityPlaces} from './useCityPlaces';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {travelCityById,readTravelProfile,roamieTravels,previewCityEvidence,type PreviewState,type TravelCityId,type CityEvidence,type RoamieWishStop,type RoamieWishGroup} from '@rymzi/core';
 import {AttractionImage} from './AttractionImage';
 import {CitySheet} from './TravelSetup';
@@ -30,20 +30,20 @@ export function WishMilestones({state,cityFilter='all'}:{state:PreviewState;city
  return <>{groups.length>0&&<section className="wish-milestones" aria-label="Roamie wishes">{groups.map(group=>group.wishes.length>1?<WishStopCarousel key={group.id} group={group} onOpen={setSelection}/>:<WishfulStopCard key={group.id} event={group.wishes[0]} onOpen={()=>setSelection(group.wishes[0])}/>)}</section>}
  {arrivals.length>0&&<section className="feed-city-arrivals" aria-label="City check-ins">{arrivals.slice().sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,5).map(arrival=>{const c=travelCityById(arrival.cityId)!;return <article data-feed-kind="check-in" key={arrival.id}><button className="feed-city-arrival" aria-label={`Explore checked-in city ${c.city}`} onClick={()=>setSelection({cityId:c.id})}><span className="feed-arrival-pin"><Icon name="pin" size={25}/></span><span><small>YOU CHECKED IN</small><strong>{c.city}</strong><em>{arrival.source==='demo'?'Preview check-in':'Device location checked'}</em></span><TravelCityArt cityId={c.id}/></button></article>;})}</section>}<CitySheet cityId={selection?.cityId??null} initialPlaceId={selection?.placeId} onClose={()=>setSelection(null)}/></>;
 }
-function WishStopCarousel({group,onOpen}:{group:RoamieWishGroup;onOpen:(wish:RoamieWishStop)=>void}){
+export function WishStopCarousel({group,onOpen}:{group:RoamieWishGroup;onOpen:(wish:RoamieWishStop)=>void}){
  const [index,setIndex]=useState(0),track=useRef<HTMLDivElement>(null),current=useRef(0),pending=useRef<number|null>(null),city=travelCityById(group.cityId)!,active=galleryIndex(index,group.wishes.length);current.current=active;
- function align(i:number){const el=track.current,card=el?.firstElementChild;if(!el||!card)return;pending.current=i;const left=i*(card.getBoundingClientRect().width+12);if(typeof el.scrollTo==='function')el.scrollTo({left,behavior:'instant'});else el.scrollLeft=left;}
+ function align(i:number){const el=track.current,card=el?.firstElementChild;if(!el||!card)return;pending.current=i;const desired=i*(card.getBoundingClientRect().width+12),left=el.clientWidth>0&&el.scrollWidth>0?Math.min(desired,Math.max(0,el.scrollWidth-el.clientWidth)):desired;if(typeof el.scrollTo==='function')el.scrollTo({left,behavior:'instant'});else el.scrollLeft=left;}
  function select(i:number){const next=galleryIndex(i,group.wishes.length);setIndex(next);align(next);}
- useEffect(()=>{const el=track.current;if(!el||typeof ResizeObserver!=='function')return;let width=el.clientWidth;const observer=new ResizeObserver(()=>{if(el.clientWidth!==width){width=el.clientWidth;align(current.current);}});observer.observe(el);return()=>observer.disconnect();},[]);
+ useLayoutEffect(()=>{const el=track.current,group=el?.parentElement;if(!el||!group)return;let viewWidth=0,contentWidth=0;function layout(){if(!el||!group)return;if(el.clientWidth===viewWidth&&group.clientWidth===contentWidth)return;viewWidth=el.clientWidth;contentWidth=group.clientWidth;el.style.setProperty('--wish-card-width',`${contentWidth*.8}px`);el.style.scrollPaddingInlineStart=getComputedStyle(el).paddingInlineStart;align(current.current);}layout();if(typeof ResizeObserver!=='function')return;const observer=new ResizeObserver(layout);observer.observe(el);observer.observe(group);return()=>observer.disconnect();},[]);
  return <div className="wish-stop-group" role="group" aria-roledescription="carousel" aria-label={`${group.name}’s wishes in ${city.city}`}>
-  <div ref={track} className="wish-stop-rail" tabIndex={0} aria-label={`${city.city} wish cards`} onPointerDown={()=>{pending.current=null;}} onWheel={()=>{pending.current=null;}} onKeyDown={event=>{const next=event.key==='ArrowRight'?active+1:event.key==='ArrowLeft'?active-1:event.key==='Home'?0:event.key==='End'?group.wishes.length-1:null;if(next!==null){event.preventDefault();select(next);}}} onScroll={event=>{const el=event.currentTarget,card=el.firstElementChild;if(!card)return;const step=card.getBoundingClientRect().width+12;if(pending.current!==null){if(Math.abs(el.scrollLeft-pending.current*step)>1)align(pending.current);return;}setIndex(galleryIndex(Math.round(el.scrollLeft/step),group.wishes.length));}}>
+  <div ref={track} className="wish-stop-rail" tabIndex={0} aria-label={`${city.city} wish cards`} onPointerDown={()=>{pending.current=null;}} onWheel={()=>{pending.current=null;}} onKeyDown={event=>{const next=event.key==='ArrowRight'?active+1:event.key==='ArrowLeft'?active-1:event.key==='Home'?0:event.key==='End'?group.wishes.length-1:null;if(next!==null){event.preventDefault();select(next);}}} onScroll={event=>{const el=event.currentTarget,card=el.firstElementChild;if(!card)return;const step=card.getBoundingClientRect().width+12;if(pending.current!==null){const desired=pending.current*step,target=el.clientWidth>0&&el.scrollWidth>0?Math.min(desired,Math.max(0,el.scrollWidth-el.clientWidth)):desired;if(Math.abs(el.scrollLeft-target)>1)align(pending.current);return;}setIndex(galleryIndex(Math.round(el.scrollLeft/step),group.wishes.length));}}>
    {group.wishes.map(wish=><WishfulStopCard key={wish.id} event={wish} compact onOpen={()=>onOpen(wish)}/>)}
   </div>
   <div className="wish-stop-controls"><span role="status" aria-label={`Wish ${active+1} of ${group.wishes.length}`}>{active+1}/{group.wishes.length}</span><div role="group" aria-label="Choose a wish">{group.wishes.map((wish,i)=><button type="button" key={wish.id} aria-label={`Show wish ${i+1} of ${group.wishes.length}`} aria-pressed={i===active} onClick={()=>select(i)}><i/></button>)}</div></div>
  </div>;
 }
 
-function WishfulStopCard({event,onOpen,compact=false}:{event:RoamieWishStop;onOpen:()=>void;compact?:boolean}){
+export function WishfulStopCard({event,onOpen,compact=false}:{event:RoamieWishStop;onOpen:()=>void;compact?:boolean}){
  const city=travelCityById(event.cityId)!,guide=useCityPlaces(event.placeId?city.id:null),place=guide.places.find(p=>p.id===event.placeId),title=place?.name??city.city;
  return <article className="feed-wish" data-feed-kind="wish" aria-label={`${event.name}’s wish in ${city.city}`}>
   <button className="feed-wish-main" aria-label={`Explore ${compact?title+', ':''}${event.name}’s wish in ${city.city}`} onClick={onOpen}>

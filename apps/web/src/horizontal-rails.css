@@ -1,0 +1,26 @@
+/* Horizontal rows use the width of the app or their enclosing modal surface. */
+.app-main{overflow-x:hidden}
+.screen{min-width:0}
+:is(.pal-story-rail,.friend-country-strip,.avatar-family-filters,.city-play-rail,.saved-guide-city>div,.gallery-city-rail,.invited-friends-strip>div,.chat-starters,.gem-search-chips,.gem-own-photos,.lens-city-filters,.place-local-pals,.travel-wishlist>.travel-list-rail,.pal-city-selector,.world-place-filters,.place-filters,.their-wishlist-roamies,.roamie-world-rail,.dm-starters,.room-ideas,.wish-stop-rail){box-sizing:border-box;inline-size:var(--horizontal-rail-width,100cqw)!important;max-inline-size:none!important;margin-inline:calc((100% - var(--horizontal-rail-width,100cqw))/2)!important;padding-inline-start:max(0px,calc((var(--horizontal-rail-width,100cqw) - 100%)/2))!important;padding-inline-end:0!important;flex-shrink:0;scroll-padding-inline-start:max(0px,calc((var(--horizontal-rail-width,100cqw) - 100%)/2));scroll-padding-inline-end:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+:is(.pal-story-rail,.friend-country-strip,.avatar-family-filters,.city-play-rail,.saved-guide-city>div,.gallery-city-rail,.invited-friends-strip>div,.chat-starters,.gem-search-chips,.gem-own-photos,.lens-city-filters,.place-local-pals,.travel-list-rail,.pal-city-selector,.world-place-filters,.place-filters,.their-wishlist-roamies,.roamie-world-rail,.dm-starters,.room-ideas,.wish-stop-rail)::-webkit-scrollbar{display:none}
+.wish-stop-rail:after{content:none}
+.world-city-sheet:not(.city-reel-open){--horizontal-rail-width:calc(min(100vw,430px) - 2px)}
+.world-city-sheet.city-reel-open,.city-reel{--horizontal-rail-width:var(--reel-width,100cqw)}
+.city-reel-details{--horizontal-rail-width:calc(var(--reel-width,100vw) - 2px)}
+/* Image pagers and photo editors fill their own photo surface. */
+:is(.gem-photo-track,.memory-carousel,.wish-gallery-pages,.wish-gallery-thumbnails,.visited-photo-strip){padding-inline:0!important;margin-inline:0!important;scroll-padding-inline:0}
+.visited-photo-editor.has-photos{padding-inline:0}
+.visited-photo-editor.has-photos>.visited-photo-heading{padding-inline:12px}
+.gallery-controls{min-width:0}
+.wish-photo-gallery,.wish-photo-gallery.is-fullscreen{padding-inline:0}
+.wish-photo-gallery>header{padding-inline:18px}
+.wish-photo-gallery>footer{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.wish-gallery-thumbnails{inline-size:100%;flex:none}
+.wish-gallery-actions{display:flex;justify-content:space-between;gap:12px;padding-inline:12px}
+
+/* The first item aligns with its title; that inset scrolls away with the content. */
+.wish-stop-rail>.feed-wish{flex-basis:var(--wish-card-width,80%)}
+.wish-gallery-thumbnails{padding-inline-start:18px!important}
+.visited-photo-strip{padding-inline-start:12px!important}
+
+.city-play-rail{scroll-snap-type:none}

@@ -19,5 +19,5 @@ export function AppBar({children,standard=true,safeArea=true,className='',onHeig
  return <header ref={ref} className={`app-header creative-app-header${standard?' standard-app-bar':''}${safeArea?'':' no-safe-area'}${scrolled?' is-scrolled':''} ${className}`}>{children}</header>;
 }
 export function SubpageBar({title,onBack,backLabel='Go back',right,backRef,safeArea=true,className='',onHeightChange}:{title:string;onBack:()=>void;backLabel?:string;right?:ReactNode;backRef?:RefObject<HTMLButtonElement|null>;safeArea?:boolean;className?:string;onHeightChange?:(height:number)=>void}){
- return <AppBar safeArea={safeArea} className={`standard-subpage-bar ${className}`} onHeightChange={onHeightChange}><button ref={backRef} className="icon-button back" aria-label={backLabel} onClick={onBack}><Icon name="back"/></button><span className="header-title">{title}</span><span className="standard-bar-right">{right}</span></AppBar>;
+ return <AppBar safeArea={safeArea} className={`standard-subpage-bar ${className}`} onHeightChange={onHeightChange}><button ref={backRef} className="icon-button back" aria-label={backLabel} onClick={onBack}><Icon name="back"/></button><span className="header-title" role="heading" aria-level={1}>{title}</span><span className="standard-bar-right">{right}</span></AppBar>;
 }

@@ -10,7 +10,7 @@ import {NIGHT_THEME as C} from './theme';
 
 export function NativePalsUnlock({state,onInvite,onFriend,children}:{state:PreviewState;onInvite:()=>void;onFriend:()=>void;children?:ReactNode}) {
  const {friends,count,remaining}=palFindingProgress(state),faceSize=Math.min(49,(useWindowDimensions().width-120)/5);
- return <ScrollView style={{flex:1,backgroundColor:C.ground}} contentContainerStyle={S.page} showsVerticalScrollIndicator={false}>
+ return <ScrollView style={{flex:1,backgroundColor:C.ground}} contentContainerStyle={S.page} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   {children}
   <View accessibilityLabel="Find Roamies worldwide" style={S.global}>
    <View style={S.row}><View style={S.globe}><Ionicons name="globe-outline" size={30} color={C.accent}/></View><PageHeading accessibilityRole="header" style={S.globalTitle}>Roamies worldwide</PageHeading><View style={S.off}><Ionicons name="lock-closed-outline" size={11} color={C.lavender}/><Text style={S.offText}>Locked</Text></View></View>

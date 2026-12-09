@@ -5,16 +5,16 @@ import {Ionicons} from '@expo/vector-icons';
 import {NativePlaceFavoriteButton} from './NativePlaceFavorite';
 import {NIGHT_THEME as C} from './theme';
 
-type Props={children:React.ReactNode;id:string;name:string;saved:boolean;onFavorite:(id:string)=>void;onShare:()=>void;shareLabel?:string};
+type Props={children:React.ReactNode;id:string;name:string;saved:boolean;onFavorite:(id:string)=>void;onShare:()=>void;shareLabel?:string;onMessage?:()=>void};
 
-export function NativePlacePage({children,id,name,saved,onFavorite,onShare,shareLabel}:Props) {
+export function NativePlacePage({children,id,name,saved,onFavorite,onShare,shareLabel,onMessage}:Props) {
   const insets=useSafeAreaInsets();
   return <View style={S.page}>
-    <ScrollView style={S.scroll} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+    <ScrollView style={S.scroll} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{children}</ScrollView>
     <View accessibilityLabel="Place actions" style={[S.dock,{paddingBottom:Math.max(insets.bottom,12)}]}>
-      <View style={S.favorite}><NativePlaceFavoriteButton variant="primary" compact id={id} name={name} saved={saved} onFavorite={onFavorite}/></View>
-      <Pressable cssInterop={false} accessibilityRole="button" accessibilityLabel={shareLabel??"Share a place"} accessibilityHint={shareLabel?"Add a place from Maps":"Share this gem’s Maps link"} onPress={onShare} style={({pressed})=>[S.share,pressed&&{backgroundColor:'#3A304B'}]}>
-        <Ionicons name="share-outline" size={19} color="#E2D6FF"/><Text style={S.shareText}>{shareLabel??'Share'}</Text>
+      <View style={S.favorite}><NativePlaceFavoriteButton accessibleLabel={onMessage?(saved?'Saved to favorites':'Save to favorites'):undefined} variant="primary" compact id={id} name={name} saved={saved} onFavorite={onFavorite}/></View>
+      <Pressable cssInterop={false} accessibilityRole="button" accessibilityLabel={onMessage?"Message":shareLabel??"Share a place"} accessibilityHint={onMessage?"Ask your Roamie about this place":shareLabel?"Add a place from Maps":"Share this gem’s Maps link"} onPress={onMessage??onShare} style={({pressed})=>[S.share,pressed&&{backgroundColor:'#3A304B'}]}>
+        <Ionicons name={onMessage?"chatbubble-outline":"share-outline"} size={19} color="#E2D6FF"/><Text style={S.shareText}>{onMessage?'Message':shareLabel??'Share'}</Text>
       </Pressable>
     </View>
   </View>;

@@ -2,6 +2,7 @@ import {publicCdnImage} from '@rymzi/core';
 import type { CSSProperties } from 'react';
 export function Icon({name,size=22,className='',style}:{name:string;size?:number;className?:string;style?:CSSProperties}){
  const paths:Record<string,React.ReactNode>={
+  phone:<path d="M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2Z"/>,
   edit:<><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-4-4L5 15l-1 5Z"/></>,
   replay:<path d="M3 11a9 9 0 1 1 2.7 6.4M3 4v7h7"/>,
   heart:<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>,

@@ -1,3 +1,4 @@
+import {NativeHorizontalRail} from './NativeHorizontalRail';
 import {NativeImage as Image} from './NativeImage';
 import React,{useRef} from 'react';
 import {KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
@@ -28,7 +29,7 @@ export function NativeChatRoom({alias,avatar,yourAvatar,city,mode,messages,draft
   </View>
   <View style={S.status}><View style={S.dot}/><Text style={S.statusText}>{status}</Text>{previewLabel&&<Text style={S.previewLabel}>{previewLabel}</Text>}</View>
   {context&&<Pressable accessibilityRole="button" accessibilityLabel={context.actionLabel} onPress={context.onAction} style={S.context}><View style={S.map}><View style={S.mapRoad}/><View style={[S.mapRoad,{transform:[{rotate:'50deg'}],top:24,height:5}]}/><Ionicons name="location-outline" size={23} color="#D5F88F"/></View><View style={S.contextCopy}><Text style={S.contextLabel}>{context.label}</Text><Text style={S.contextDetail}>{context.detail}</Text></View><Ionicons name="arrow-forward" size={18} color="#C8BEFF"/></Pressable>}
-  <ScrollView ref={log} accessibilityLabel={logLabel} style={S.messages} contentContainerStyle={S.messagesContent} onContentSizeChange={()=>log.current?.scrollToEnd({animated:false})} keyboardShouldPersistTaps="handled">
+  <ScrollView ref={log} accessibilityLabel={logLabel} style={S.messages} contentContainerStyle={S.messagesContent} onContentSizeChange={()=>log.current?.scrollToEnd({animated:false})} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={S.hello}><View style={S.helloPair}><Image source={avatarImages[yourAvatar]} style={S.helloImage}/><Image source={avatarImages[avatar]} style={[S.helloImage,{marginLeft:-10,backgroundColor:'#24302A',borderColor:'#5E7050'}]}/></View><Hand style={S.helloText}>Say hello.</Hand></View>
    {messages.map((message,i)=>{
     const previous=messages[i-1],newDay=!previous||day(previous.at)!==day(message.at),you=message.from==='you';
@@ -36,7 +37,7 @@ export function NativeChatRoom({alias,avatar,yourAvatar,city,mode,messages,draft
    })}
   </ScrollView>
   <View style={S.footer}>
-   {!draft.trim()&&<ScrollView horizontal showsHorizontalScrollIndicator={false} style={S.ideas} contentContainerStyle={S.ideasContent} keyboardShouldPersistTaps="handled" accessibilityLabel="Reply ideas">{ideas.map(idea=><Pressable key={idea} accessibilityRole="button" accessibilityLabel={`Reply idea: ${idea}`} disabled={busy} onPress={()=>{onDraft(idea);input.current?.focus();}} style={S.idea}><Text style={S.ideaText}>{idea}</Text></Pressable>)}</ScrollView>}
+   {!draft.trim()&&<NativeHorizontalRail horizontal showsHorizontalScrollIndicator={false} style={S.ideas} contentContainerStyle={S.ideasContent} keyboardShouldPersistTaps="handled" accessibilityLabel="Reply ideas">{ideas.map(idea=><Pressable key={idea} accessibilityRole="button" accessibilityLabel={`Reply idea: ${idea}`} disabled={busy} onPress={()=>{onDraft(idea);input.current?.focus();}} style={S.idea}><Text style={S.ideaText}>{idea}</Text></Pressable>)}</NativeHorizontalRail>}
    {!!error&&<Text accessibilityRole="alert" style={S.error}>{error}</Text>}
    <View style={S.composer}><TextInput ref={input} multiline maxLength={280} accessibilityLabel={inputLabel} value={draft} onChangeText={onDraft} placeholder="Message…" placeholderTextColor="#B8ACC6" style={S.input} textAlignVertical="center"/><Pressable accessibilityRole="button" accessibilityLabel={sendLabel} disabled={busy||!draft.trim()} onPress={()=>{if(!busy&&draft.trim())onSend();}} style={[S.send,{opacity:(busy||!draft.trim())?0.35:1}]}><Ionicons name="arrow-forward" size={24} color="#1B2517"/></Pressable></View>
    <View style={S.footerNote}><Text style={S.footerText}>Simulated replies</Text>{onCheckout&&<Pressable accessibilityRole="button" disabled={busy} onPress={onCheckout} style={S.checkout}><Text style={S.checkoutText}>Check out</Text><Ionicons name="close" size={13} color="#C9B8E1"/></Pressable>}</View>

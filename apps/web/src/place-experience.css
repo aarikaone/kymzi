@@ -18,3 +18,5 @@
 .place-task-progress{display:grid;gap:9px}.place-task .place-total{font-size:40px;line-height:48px}.place-task-progress>.place-row{min-height:48px}
 .place-task-footer{flex-shrink:0;padding-top:8px;background:#090c0a}.place-task-footer .place-primary{min-height:59px}
 @container rymzi-app (max-height:700px){.place-task-body{gap:10px}.place-task-intro h1{font-size:30px;line-height:35px}.place-task .place-missions button{height:126px;min-height:126px}.place-task .place-missions .place-art{height:60px;min-height:60px}.place-task .place-missions .place-slot-number{line-height:60px;min-height:60px!important}}
+
+.place-feed-heading{display:flex;align-items:center;gap:9px;min-width:0}.place-feed-heading>svg{flex:none;color:#c8beff}.place-feed-heading .place-feed-title{margin:0}

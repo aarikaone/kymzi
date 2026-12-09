@@ -21,7 +21,7 @@ export function NativeWelcome({onStart}:{onStart:()=>void}){
   <ScrollView style={{flex:1}} showsVerticalScrollIndicator={false} contentContainerStyle={{
    flexGrow:1,minHeight:Math.max(500,available),paddingHorizontal:24,paddingTop:12,
    paddingBottom:small?18:compact?22:24,gap:small?14:compact?16:20,
-  }}>
+  }} showsHorizontalScrollIndicator={false}>
    <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{
     position:'absolute',top:0,left:0,right:0,height:'80%',overflow:'hidden',
    }}>

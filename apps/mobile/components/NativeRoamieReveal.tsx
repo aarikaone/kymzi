@@ -34,7 +34,7 @@ export function NativeRoamieReveal({state,onPal,onCountry,onAttraction,onPhotos,
   </>;
 
   return <View style={S.page}>
-    <ScrollView style={{flex:1}} contentContainerStyle={S.body} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{flex:1}} contentContainerStyle={S.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       <View style={S.heading}>
         <View style={S.status}><Ionicons name={privateOnly?'globe-outline':'checkmark'} size={14} color={C.accent}/><Text style={S.statusText}>{privateOnly?'Virtual city':'3/3 answers matched'}</Text></View>
         <PageHeading accessibilityRole="header" style={S.title}>{privateOnly?`${country.city}.`:'You found a Roamie.'}</PageHeading>

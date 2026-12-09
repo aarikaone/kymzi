@@ -20,10 +20,10 @@ it('connects arbitrary answers to an unknown Roamie, their moments, places, visi
  }
  expect(screen.getByRole('heading',{name:'You found a Roamie.'})).toBeTruthy();
  await user.click(screen.getByRole('button',{name:'View Roamie'}));
- expect(screen.getByRole('heading',{name:'@luna_jp'})).toBeTruthy();await user.click(screen.getByRole('tab',{name:/^Hidden gems/}));expect(screen.queryByText('Our place swap')).toBeNull();await user.click((await screen.findAllByRole('button',{name:/^Open @luna_jp’s hidden gem /}))[0]);expect(screen.getByText('Illustrated preview')).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'@luna_jp'})).toBeTruthy();await user.click(screen.getByRole('tab',{name:/^Hidden gems/}));expect(screen.queryByText('Our place swap')).toBeNull();await user.click((await screen.findAllByRole('button',{name:/^Open @luna_jp’s hidden gem /}))[0]);expect(screen.getByRole('img',{name:/^Illustration for /})).toBeTruthy();
  expect(screen.queryByText('PrivateNova')).toBeNull();expect(screen.queryByRole('button',{name:/Chat|Reveal.*photo/})).toBeNull();
- expect(screen.getByRole('button',{name:'Plan visit to Tokyo'})).toBeTruthy();
- await user.click(screen.getByRole('button',{name:'Explore their city'}));
+ expect(screen.getByRole('button',{name:'Message'})).toBeTruthy();
+ await user.click(screen.getByRole('button',{name:'View @luna_jp’s profile'}));await user.click(screen.getByRole('button',{name:'🇯🇵 Tokyo'}));
  for(const place of ['Sensō-ji','Shibuya Crossing','Tokyo Tower','Ueno Park'])expect(screen.getByRole('button',{name:`Discover ${place}`})).toBeTruthy();
  await user.click(screen.getByRole('button',{name:/^Shared places/}));
  await user.click(screen.getByRole('button',{name:'Go back'}));

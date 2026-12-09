@@ -9,7 +9,7 @@ type Props={children:React.ReactNode;pal:PalSummary;onChat:()=>void};
 export function NativePalPage({children,pal,onChat}:Props) {
   const insets=useSafeAreaInsets();
   return <View style={S.page}>
-    <ScrollView style={S.scroll} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView style={S.scroll} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       {children}
     </ScrollView>
     <View accessibilityLabel="Roamie actions" style={[S.dock,{paddingBottom:Math.max(insets.bottom,12)}]}>

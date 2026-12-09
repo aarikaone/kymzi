@@ -1,6 +1,7 @@
+import {NativeHorizontalRail} from './NativeHorizontalRail';
 import {PageHeading} from './Typography';
 import React from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {palsForPlace,type PlaceFeedItem,type PreviewState} from '@rymzi/core';
 import {NativeImage} from './NativeImage';
 import {avatarImages} from './avatarAssets';
@@ -12,12 +13,12 @@ export function NativePlacePals({state,place,onPal}:Props) {
   const pals=palsForPlace(state,place);
   return <View accessibilityLabel={`Roamies in ${place.location.city}`} style={S.section}>
     <View style={S.heading}><PageHeading accessibilityRole="header" style={S.title}>Roamies in {place.location.city}</PageHeading><Text style={S.count}>{pals.length}</Text></View>
-    {pals.length?<ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} style={S.rail} contentContainerStyle={S.people}>
+    {pals.length?<NativeHorizontalRail horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} style={S.rail} contentContainerStyle={S.people}>
       {pals.map(pal=><Pressable key={pal.id} accessibilityRole="button" accessibilityLabel={`Open ${pal.alias} in ${pal.city}`} onPress={()=>onPal(pal.id)} style={S.person}>
         <View style={[S.avatar,pal.id===place.peerId&&{borderColor:C.lavender}]}><NativeImage source={avatarImages[pal.imageAvatar]} accessible={false} style={S.character}/></View>
         <Text numberOfLines={1} style={S.alias}>{pal.alias}</Text>
       </Pressable>)}
-    </ScrollView>:<Text style={S.empty}>No Roamies here yet.</Text>}
+    </NativeHorizontalRail>:<Text style={S.empty}>No Roamies here yet.</Text>}
   </View>;
 }
 const S=StyleSheet.create({

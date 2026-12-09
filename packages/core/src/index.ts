@@ -196,3 +196,9 @@ export * from './profile-identity.ts';
 export * from './gem-place-search.ts';
 
 export * from './world-entry.ts';
+
+export * from './photo-checkin.ts';
+
+export * from './roamie-cities.ts';
+
+export * from './invite-rewards.ts';

@@ -58,7 +58,7 @@ export function placeShareLeaderboard(state:PreviewState){
  return rows.map((r,i)=>({...r,rank:1+rows.filter(p=>p.favs>r.favs).length}));
 }
 /** Public place details only: no anonymous identity, location history, or invite token. */
-export function gemShareCard(gem:Pick<PlaceDraft,'name'|'location'|'maps'|'tip'>){
+export function gemShareCard(gem:Pick<PlaceDraft,'name'|'location'|'maps'|'tip'|'venue'>){
  const location=[gem.location.city,gem.location.country].filter(Boolean).join(', '),url=gem.maps?.url??`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gem.name+', '+location)}`;
- return {title:`${gem.name} · ${gem.location.city}`,text:[`A little find on Kymzi: ${gem.name}, ${location}.`,gem.tip].filter(Boolean).join('\n'),url};
+ return {title:`${gem.name} · ${gem.location.city}`,text:[`${gem.venue?'Checked in on Kymzi':'A little find on Kymzi'}: ${gem.name}, ${location}.`,gem.location.address,gem.tip,...(gem.venue?['Sample place details',gem.venue.hours,gem.venue.website,gem.venue.phone]:[])].filter(Boolean).join('\n'),url};
 }

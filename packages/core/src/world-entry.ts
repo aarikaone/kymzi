@@ -21,7 +21,7 @@ export function enterRoamieWorld(state:PreviewState,now=new Date()):PreviewState
  const next=beginWorldEntry(state,now);return {...next,launch:{...next.launch!,worldEntry:{...next.launch!.worldEntry!,enteredAt:now.toISOString()}}};
 }
 
-/** Older accounts with shared moments or joined friends keep their existing home. New launch sessions stay gated until entry. */
+/** Older accounts with shared moments or matched Roamies keep their existing home. New launch sessions stay gated until entry. */
 export function needsWorldEntry(state:PreviewState){
  if(!state.profile||state.profile.ageBand==='10-12'||!state.launch)return false;
  if(pendingWorldEntry(state))return true;

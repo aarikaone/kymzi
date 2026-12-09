@@ -1,3 +1,4 @@
+import {inviteRewards} from './invite-rewards.ts';
 import {peerUsername,profileDisplayName} from './profile-identity.ts';
 import {demoPeers} from './index.ts';
 import {COUNTRIES,type CountryId} from './countries.ts';
@@ -18,7 +19,7 @@ export type PostcardDiscovery={drop?:DailyBottleDrop;active:{cardId:string;answe
 const hash=(s:string)=>{let n=2166136261;for(const c of s)n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;};
 export const postcardSignal=(wishes:number,gems:number,photos=0)=>Math.min(100,10+Math.max(0,Math.min(30,Math.floor(wishes)))+Math.max(0,Math.min(20,Math.floor(gems)))*3+Math.max(0,Math.min(10,Math.floor(photos)))*2);
 export function postcardPhotoCount(state:PreviewState){const band=state.profile?.ageBand;if(!band)return 0;return new Set([...(readTravelProfile(state.profile?.travel).memories?.map(p=>p.image)??[]),...state.photos.photos.filter(p=>p.ageBand===band&&(p.visibility==='pals'||band==='10-12')).map(p=>p.image),...(state.launch?.homePhotos??[]).filter(p=>p.ageBand===band).map(p=>p.image)]).size;}
-export function myPostcardSignal(state:PreviewState){const wishes=travelWishCount(state.profile?.travel),gems=sharedMapPlaces(state).length,photos=postcardPhotoCount(state);return {wishes,gems,photos,signal:postcardSignal(wishes,gems,photos)};}
+export function myPostcardSignal(state:PreviewState){const wishes=travelWishCount(state.profile?.travel),gems=sharedMapPlaces(state).length,photos=postcardPhotoCount(state);const rewards=inviteRewards(state);return {wishes,gems,photos,signal:postcardSignal(wishes,gems,photos)+rewards.priorityBoost,rewards};}
 /** Fictional postcard fixtures for this local prototype; never a live-user directory. */
 function previewCards(band:AgeBand,blocked:string[]=[]):DiscoveryCard[]{
  if(band==='10-12')return [];
@@ -50,7 +51,7 @@ export function beginPostcardPlay(state:PreviewState,id:string,now=new Date()):P
  const previous=state.postcardDiscovery;
  if(previous?.results.some(r=>r.cardId===id))return state;
  if(previous?.active?.chargedAt)return state;
- if(!palFindingProgress(state).canPlay)throw new Error('Connect five friends to open worldwide matching.');
+ if(!palFindingProgress(state).canPlay)throw new Error('Invite five friends to join and open worldwide matching.');
  const prepared=prepareDailyBottles(state,now),d=prepared.postcardDiscovery!;
  if(!dailyBottleCards(prepared,now).some(c=>c.id===id)||d.drop?.openedIds.includes(id)||connectionFor(state.social,card.ownerId,state.profile!.ageBand,state.blocked))throw new Error('Choose an unopened bottle from today.');
  if(d.active?.cardId===id)return prepared;

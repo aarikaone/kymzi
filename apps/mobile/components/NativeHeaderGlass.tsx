@@ -1,3 +1,4 @@
+import {NativeHorizontalRail} from './NativeHorizontalRail';
 import React,{createContext,forwardRef,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {AccessibilityInfo,Animated,Platform,ScrollView,StyleSheet,View,type ScrollViewProps} from 'react-native';
 import {HeaderHeightContext} from '@react-navigation/elements';
@@ -18,7 +19,8 @@ export function NativeHeaderGlassBackground(){
 /** The top inset lives inside the first vertical scroller, so content can pass behind the bar. */
 export const HeaderScrollView=forwardRef<ScrollView,ScrollViewProps>(function HeaderScrollView({children,contentContainerStyle,onScroll,horizontal,...props},ref){
  const scope=useContext(Underlay),enabled=scope&&!horizontal,height=useContext(HeaderHeightContext)??0,{scrolled,setScrolled}=useContext(Glass),style=StyleSheet.flatten(contentContainerStyle),padding=style?.paddingTop??style?.paddingVertical??style?.padding??0,top=typeof padding==='number'?padding:0;
- return <ScrollView {...props} ref={ref} horizontal={horizontal} contentInsetAdjustmentBehavior={enabled?'never':props.contentInsetAdjustmentBehavior} automaticallyAdjustContentInsets={enabled?false:props.automaticallyAdjustContentInsets} scrollIndicatorInsets={enabled?{...props.scrollIndicatorInsets,top:height}:props.scrollIndicatorInsets} scrollEventThrottle={enabled?16:props.scrollEventThrottle} contentContainerStyle={enabled?[contentContainerStyle,{paddingTop:height+top}]:contentContainerStyle} onScroll={event=>{if(enabled){const value=event.nativeEvent.contentOffset.y>8;if(value!==scrolled)setScrolled(value);}onScroll?.(event);}}><Underlay.Provider value={enabled?false:scope}>{children}</Underlay.Provider></ScrollView>;
+ const Scroller=horizontal?NativeHorizontalRail:ScrollView;
+ return <Scroller {...props} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} ref={ref} horizontal={horizontal} contentInsetAdjustmentBehavior={enabled?'never':props.contentInsetAdjustmentBehavior} automaticallyAdjustContentInsets={enabled?false:props.automaticallyAdjustContentInsets} scrollIndicatorInsets={enabled?{...props.scrollIndicatorInsets,top:height}:props.scrollIndicatorInsets} scrollEventThrottle={enabled?16:props.scrollEventThrottle} contentContainerStyle={enabled?[contentContainerStyle,{paddingTop:height+top}]:contentContainerStyle} onScroll={event=>{if(enabled){const value=event.nativeEvent.contentOffset.y>8;if(value!==scrolled)setScrolled(value);}onScroll?.(event);}}><Underlay.Provider value={enabled?false:scope}>{children}</Underlay.Provider></Scroller>;
 });
 
 export type HeaderScrollView=ScrollView;

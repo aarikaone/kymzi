@@ -41,7 +41,7 @@ export function sendPalDM(state:PreviewState,id:string,body:string,now=new Date(
  const current=markPalDMRead(state,id),thread=current.social.threads[id],sequence=thread.messages.length;
  const messages:ChatMessage[]=[...thread.messages,{id:`dm:${now.getTime()}:${sequence}:you`,from:'you',body:text,at:now.toISOString()}];
  const connection=connectionFor(state.social,id,state.profile!.ageBand,state.blocked);
- if(connection?.simulated){const place=attractionsForCountry(pal.countryId)[Math.floor(sequence/2)%4];messages.push({id:`dm:${now.getTime()}:${sequence}:pal`,from:'demo',body:`City tip: ${place.fact} Want to explore more around ${place.name}?`.slice(0,280),at:now.toISOString()});}
+ if(connection?.simulated){const places=attractionsForCountry(pal.countryId),place=places.find(p=>text.toLocaleLowerCase().includes(p.name.toLocaleLowerCase()))??places[Math.floor(sequence/2)%4];messages.push({id:`dm:${now.getTime()}:${sequence}:pal`,from:'demo',body:`City tip: ${place.fact} Want to explore more around ${place.name}?`.slice(0,280),at:now.toISOString()});}
  const next:ChatThread={...thread,messages:messages.slice(-300)};
  return markPalDMRead({...current,social:{...current.social,threads:{...current.social.threads,[id]:next}}},id);
 }

@@ -1,10 +1,11 @@
+import {NativeHorizontalRail} from './NativeHorizontalRail';
 import {publicImageSource} from '@rymzi/cloud';
 import {NativeImage as Image} from './NativeImage';
 import {avatarImages as avatars} from './avatarAssets';
 import {NIGHT_THEME} from './theme';
 import {worldStats} from '@rymzi/core';
 import React,{useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,Pressable,ScrollView,Text,View,useWindowDimensions,type ViewStyle,type ImageStyle} from 'react-native';
+import {AccessibilityInfo,Animated,Pressable,Text,View,useWindowDimensions,type ViewStyle,type ImageStyle} from 'react-native';
 import Svg,{Defs,RadialGradient,Stop,Ellipse,Path,G} from 'react-native-svg';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Ionicons} from '@expo/vector-icons';
@@ -39,7 +40,7 @@ export function NativePassportBook({passport,onCity,onAtlas,onCover,onLocked}:{p
 }
 export function NativeAtlas({passport,onCity}:{passport:PassportState;onCity:(id:CityId)=>void}){
  const stats=passportStats(passport);
- return <Canvas style={{justifyContent:'space-between'}}><PageHeading accessibilityRole="header" style={{fontSize:29,fontWeight:'600',color:INK,letterSpacing:-1}}>Thoughts, <Hand style={{fontSize:38,lineHeight:42}}>worldwide.</Hand></PageHeading><NativeWorld passport={passport} onCity={onCity}/><View style={{flexDirection:'row',justifyContent:'space-around'}}>{[{value:stats.cities,label:'cities'},{value:stats.countries,label:'countries'},{value:stats.continents,label:'continents'}].map(s=><View key={s.label} style={{alignItems:'center',gap:3}}><Text style={{fontSize:31,color:PURPLE}}>{s.value}</Text><Text style={{fontSize:14,color:MUTED}}>{s.label}</Text></View>)}</View><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}} contentContainerStyle={{gap:9}}>{CITIES.map(city=><Pressable key={city.id} accessibilityRole="button" accessibilityLabel={`Explore ${city.name}`} onPress={()=>onCity(city.id)} style={{borderWidth:1,borderColor:'#3E5140',borderRadius:14,padding:12,minWidth:96,alignItems:'center',gap:4}}><Text style={{fontSize:24}}>{city.flag}</Text><Text style={{fontSize:14,color:MUTED}}>{city.name}</Text></Pressable>)}</ScrollView><Text style={{fontSize:14,color:MUTED,textAlign:'center'}}>Illustrated destinations</Text></Canvas>;
+ return <Canvas style={{justifyContent:'space-between'}}><PageHeading accessibilityRole="header" style={{fontSize:29,fontWeight:'600',color:INK,letterSpacing:-1}}>Thoughts, <Hand style={{fontSize:38,lineHeight:42}}>worldwide.</Hand></PageHeading><NativeWorld passport={passport} onCity={onCity}/><View style={{flexDirection:'row',justifyContent:'space-around'}}>{[{value:stats.cities,label:'cities'},{value:stats.countries,label:'countries'},{value:stats.continents,label:'continents'}].map(s=><View key={s.label} style={{alignItems:'center',gap:3}}><Text style={{fontSize:31,color:PURPLE}}>{s.value}</Text><Text style={{fontSize:14,color:MUTED}}>{s.label}</Text></View>)}</View><NativeHorizontalRail horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}} contentContainerStyle={{gap:9}}>{CITIES.map(city=><Pressable key={city.id} accessibilityRole="button" accessibilityLabel={`Explore ${city.name}`} onPress={()=>onCity(city.id)} style={{borderWidth:1,borderColor:'#3E5140',borderRadius:14,padding:12,minWidth:96,alignItems:'center',gap:4}}><Text style={{fontSize:24}}>{city.flag}</Text><Text style={{fontSize:14,color:MUTED}}>{city.name}</Text></Pressable>)}</NativeHorizontalRail><Text style={{fontSize:14,color:MUTED,textAlign:'center'}}>Illustrated destinations</Text></Canvas>;
 }
 export function NativeCityDetail({id,passport,onPlay,onShare}:{id:string;passport:PassportState;onPlay:()=>void;onShare:()=>void}){
  const city=cityById(id),[flipped,setFlipped]=useState(false);if(!city)return <Canvas><Text>City unavailable.</Text></Canvas>;const stamp=passportStamps(passport).find(s=>s.city.id===city.id);
