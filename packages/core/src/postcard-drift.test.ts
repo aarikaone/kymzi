@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {emptyPreview,emptyLaunch,initialPlacePostcard,preparePlacePostcard,placePostcard,postcardHub,postcardPlayAnswers,postcardQuestions,defaultPostcardDrift,readPostcardDrift,driftAt,postcardDriftRows,replaceDriftCity,activePlacePostcard,postcardDriftPlan,answerFriendInvite,collectPostcard,readPreview,inviteFromToken,challengeToken,makeFriendInvite,rememberInvite,POSTCARD_DAY_MS as DAY,type PreviewState} from './index.ts';
+import {emptyPreview,emptyLaunch,initialPlacePostcard,preparePlacePostcard,placePostcard,postcardHub,postcardPlayAnswers,postcardQuestions,defaultPostcardDrift,randomPostcardDrift,readPostcardDrift,driftAt,postcardDriftRows,replaceDriftCity,activePlacePostcard,postcardDriftPlan,answerFriendInvite,collectPostcard,readPreview,inviteFromToken,challengeToken,makeFriendInvite,rememberInvite,POSTCARD_DAY_MS as DAY,type PreviewState} from './index.ts';
 const now=new Date('2026-11-22T09:00:00Z');let serial=500;const crypto={nonce:()=> (++serial).toString(16).padStart(32,'0'),digest:async(s:string)=>createHash('sha256').update(s).digest('hex')};
 const seed=():PreviewState=>({...emptyPreview(now),profile:{name:'123456',avatar:'cloud',ageBand:'25-30'},launch:emptyLaunch(now)});
 const picks=()=>{const questions=postcardQuestions('','25-30').slice(70,73);return {ids:questions.map(q=>q.id),answers:questions.map(q=>q.choices![0].label)};};
@@ -25,4 +25,10 @@ test('bottle links keep working in later loops while ordinary friend links retai
 test('editing answers preserves old comparisons and route totals; rerouting separates the previous route results',async()=>{
  let {s,d}=await create();const first=s.launch!.invites[0],reply=await answerFriendInvite(first,{name:'654321',avatar:'sunny',ageBand:'25-30'},d.answers,crypto,now,'FR');s=collectPostcard(s,reply,now);const before=s,oldPlan=postcardDriftPlan(activePlacePostcard(s)!);const changed={...d,answers:postcardQuestions('','25-30').slice(70,73).map(q=>q.choices![1].label)},edit=await preparePlacePostcard(s,'JP','jp-3',changed,crypto,new Date(+now+1000),{replaceId:first.id,drift:oldPlan});s=placePostcard(s,edit);assert.equal(postcardHub(s).cards.length,1);assert.equal(postcardHub(s).cards[0].plays,1);assert.equal(postcardDriftPlan(activePlacePostcard(s)!).id,oldPlan.id);assert.deepEqual((await postcardPlayAnswers(s,first.id,reply.id,crypto)).rows.map(r=>r.you),d.answers);assert.equal(postcardDriftRows(oldPlan,postcardHub(s).activity,now)[0].played,1);assert.deepEqual(s.daily,before.daily);assert.deepEqual(s.social,before.social);
  const reroute={cities:replaceDriftCity(oldPlan.cities,0,'FR'),startsAt:new Date(+now+DAY).toISOString()},prepared=await preparePlacePostcard(s,'JP','jp-3',changed,crypto,new Date(+now+2000),{replaceId:edit.invite.id,drift:reroute});s=placePostcard(s,prepared);const restored=readPreview(JSON.parse(JSON.stringify(s)),now),card=postcardHub(restored).cards[0];assert.equal(card.inviteIds.length,3);assert.equal(card.plays,1);assert.equal(driftAt(card.drift,now).started,false);assert.equal(postcardDriftRows(card.drift,postcardHub(restored).activity,now).reduce((n,r)=>n+r.played,0),0);assert.deepEqual(card.drift.cities,reroute.cities);
+});
+
+test('new random journeys keep the chosen start, use ten real distinct cities, and can produce different routes',()=>{
+ const first=randomPostcardDrift('JP',now.toISOString(),()=>.2),second=randomPostcardDrift('JP',now.toISOString(),()=>.8);
+ for(const plan of [first,second]){assert.equal(plan.cities.length,10);assert.equal(plan.cities[0],'JP');assert.equal(new Set(plan.cities).size,10);assert.ok(readPostcardDrift({...plan,id:'random-route'}));assert.equal(plan.startsAt,now.toISOString());}
+ assert.notDeepEqual(first.cities,second.cities);
 });

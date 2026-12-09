@@ -6,6 +6,12 @@ export function defaultPostcardDrift(start:TravelCityId,startsAt=new Date().toIS
  const preferred=['JP','FR','IT','GB','BR','KR','TH','KE','AU','PT',...TRAVEL_CITIES.map(c=>c.id)] as TravelCityId[];
  const cities=[start,...preferred.filter(id=>id!==start&&!!travelCityById(id))].filter((id,i,all)=>all.indexOf(id)===i).slice(0,POSTCARD_DRIFT_STOPS);return {cities,startsAt};
 }
+/** Pick a new route once, preserving the chosen first city and ten distinct daily stops. */
+export function randomPostcardDrift(start:TravelCityId,startsAt=new Date().toISOString(),random= Math.random):PostcardDriftDraft{
+ const pool=TRAVEL_CITIES.filter(city=>city.id!==start).map(city=>city.id);
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ return {cities:[start,...pool.slice(0,POSTCARD_DRIFT_STOPS-1)],startsAt};
+}
 export function readPostcardDrift(value:unknown):PostcardDrift|undefined{if(!value||typeof value!=='object')return;const v=value as PostcardDrift;if(typeof v.id!=='string'||!v.id||v.id.length>100||!Array.isArray(v.cities)||v.cities.length!==POSTCARD_DRIFT_STOPS||new Set(v.cities).size!==POSTCARD_DRIFT_STOPS||v.cities.some(id=>!travelCityById(id))||typeof v.startsAt!=='string'||!Number.isFinite(Date.parse(v.startsAt)))return;return {id:v.id,cities:[...v.cities],startsAt:new Date(v.startsAt).toISOString()};}
 export function replaceDriftCity(cities:TravelCityId[],index:number,id:TravelCityId){if(!Number.isInteger(index)||index<0||index>=cities.length||!travelCityById(id))return cities;const next=[...cities],other=next.indexOf(id);if(other>=0)next[other]=next[index];next[index]=id;return next;}
 export function driftAt(plan:PostcardDrift,at=new Date()){
