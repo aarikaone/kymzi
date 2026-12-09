@@ -11,9 +11,9 @@ vi.mock('react-native',()=>({
  ActivityIndicator:()=><span role="status">Loading photo</span>,StyleSheet:{create:(styles:any)=>styles,absoluteFillObject:{}},
 }));
 vi.mock('react-native-svg',()=>({default:()=>null,Defs:()=>null,Filter:()=>null,FeColorMatrix:()=>null,Image:()=>null}));
-vi.mock('../../mobile/components/nativePhotoFilterEngine',()=>({nativePhotoFilterEngine:{engine:'Core Image',renderAsync:vi.fn()}}));
+vi.mock('../../mobile/components/nativePhotoFilterEngine',()=>{const engine={engine:'Core Image',renderAsync:vi.fn(),renderLookAsync:vi.fn()};return {nativePhotoFilterEngine:engine,renderPhotoWithEngine:(source:any,matrix:any,limit:any,look:any,size:any)=>look?engine.renderLookAsync(source,matrix,{...look,previewSize:size},limit):engine.renderAsync(source,matrix,limit)};});
 const engine=vi.mocked(nativePhotoFilterEngine!.renderAsync),jpeg=(n:string)=>'data:image/jpeg;base64,'+n.repeat(120),pop={...DEFAULT_PHOTO_RECIPE,preset:'pop'};
-beforeEach(()=>engine.mockReset());
+beforeEach(()=>{engine.mockReset();vi.mocked(nativePhotoFilterEngine!.renderLookAsync!).mockReset();});
 
 it('shows the original photo directly and restores it immediately after comparing a filter',async()=>{
  const source=jpeg('a'),filtered=jpeg('b'),onLoad=vi.fn();engine.mockResolvedValue(filtered);
@@ -43,4 +43,11 @@ it('ignores a late preview from a different selected photo',async()=>{
  view.rerender(<NativeFilterPhoto source={jpeg('f')} recipe={pop}/>);
  await waitFor(()=>expect(screen.getAllByRole('img')).toHaveLength(2));finish(jpeg('h'));
  await new Promise(resolve=>setTimeout(resolve,0));expect(screen.getAllByRole('img').map(img=>img.getAttribute('src'))).toEqual([jpeg('f'),jpeg('g')]);
+});
+
+it('renders a film lookup even when its custom-adjustment matrix is identity',async()=>{
+ const source=jpeg('i'),filtered=jpeg('j'),renderFilm=vi.mocked(nativePhotoFilterEngine!.renderLookAsync!);renderFilm.mockResolvedValue(filtered);
+ render(<NativeFilterPhoto source={source} recipe={{...DEFAULT_PHOTO_RECIPE,preset:'coast'}}/>);
+ await waitFor(()=>expect(screen.getAllByRole('img')).toHaveLength(2));expect(screen.getAllByRole('img')[1].getAttribute('src')).toBe(filtered);
+ expect(renderFilm).toHaveBeenCalledWith(source,expect.any(Array),expect.objectContaining({key:'film-v1:coast:100',dimension:17,previewSize:900}),180000);expect(engine).not.toHaveBeenCalled();
 });

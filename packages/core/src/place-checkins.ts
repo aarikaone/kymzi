@@ -17,7 +17,8 @@ export type PlaceLocation={city:string;country:string;area?:string;address?:stri
 export type PlaceDraft={id:string;name:string;categoryId:PlaceCategoryId;location:PlaceLocation;illustration?:string;photos?:PlacePhoto[];sharedWith?:string[];maps?:MapsPlaceLink;tip?:string;venue?:PlaceVenue};
 export type PlaceCheckIn=PlaceDraft & {checkedInAt:string;ageBand:AgeBand};
 export type PlaceFavoriteAction={placeId:string;ownerId:string;actorId:string;active:boolean;at:string};
-export type PlaceJournal={version:1;startedMonth:string;sharingStartedMonth?:string;receivedFavs?:PlaceFavEvent[];favHistory?:PlaceFavoriteAction[];entries:PlaceCheckIn[];savedIds:string[];seenIds:string[]};
+export type PlaceQuestion={id:string;postId:string;recipientId:string;placeName:string;body:string;at:string};
+export type PlaceJournal={questions?:PlaceQuestion[];version:1;startedMonth:string;sharingStartedMonth?:string;receivedFavs?:PlaceFavEvent[];favHistory?:PlaceFavoriteAction[];entries:PlaceCheckIn[];savedIds:string[];seenIds:string[]};
 export type PlaceFeedItem=PlaceCheckIn & {alias:string;you:boolean;activity?:'check-in'|'memory';peerId?:string;circleFriendId?:string;authorAvatar?:AvatarId;countryId?:CountryId;artworkId?:string;preview?:boolean};
 export const checkInMonth=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
 const monthValid=(s:unknown):s is string=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
@@ -54,6 +55,7 @@ export function readPlaceJournal(value:unknown,now=new Date()):PlaceJournal{
  const events=new Map<string,PlaceFavEvent>();for(const e of Array.isArray(raw.receivedFavs)?raw.receivedFavs:[]){if(e&&typeof e.placeId==='string'&&typeof e.palId==='string'&&typeof e.active==='boolean'&&Number.isFinite(Date.parse(e.at)))events.set(e.placeId+'|'+e.palId,{placeId:e.placeId,palId:e.palId,active:e.active,at:e.at});}if(events.size)s.receivedFavs=[...events.values()].slice(-1000);
  const history=Array.isArray(raw.favHistory)?raw.favHistory:[];
  s.favHistory=history.filter(e=>e&&['placeId','ownerId','actorId'].every(k=>typeof e[k as keyof PlaceFavoriteAction]==='string'&&(e[k as keyof PlaceFavoriteAction] as string).length<=220)&&typeof e.active==='boolean'&&Number.isFinite(Date.parse(e.at))&&Date.parse(e.at)<=now.getTime()+30000).slice(-20000).map(e=>({placeId:e.placeId,ownerId:e.ownerId,actorId:e.actorId,active:e.active,at:new Date(e.at).toISOString()}));
+ if(Array.isArray(raw.questions))s.questions=raw.questions.filter(q=>q&&typeof q.id==='string'&&q.id.length<=160&&typeof q.postId==='string'&&q.postId.length<=220&&typeof q.recipientId==='string'&&q.recipientId.length<=100&&typeof q.placeName==='string'&&q.placeName.length<=80&&typeof q.body==='string'&&q.body.trim().length>0&&q.body.length<=180&&Number.isFinite(Date.parse(q.at))&&Date.parse(q.at)<=now.getTime()+30000).slice(-100).map(q=>({id:q.id,postId:q.postId,recipientId:q.recipientId,placeName:q.placeName,body:q.body,at:q.at}));
  for(const key of ['savedIds','seenIds'] as const)s[key]=[...new Set((Array.isArray(raw[key])?raw[key]:[]).filter((id):id is string=>typeof id==='string'&&id.length<=220))].slice(-500);
  return s;
 }

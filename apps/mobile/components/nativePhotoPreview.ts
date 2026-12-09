@@ -1,6 +1,7 @@
+import type {PhotoFilmRender} from '../../../packages/shared/photoFilmLooks.ts';
 import {imageIdentity} from './image-loading.ts';
 
-type RenderPhoto=(source:string,matrix:number[],maxLength:number)=>Promise<string>;
+type RenderPhoto=(source:string,matrix:number[],maxLength:number,look?:PhotoFilmRender,previewSize?:number)=>Promise<string>;
 type Job={source:string;matrix:number[];thumbnail:boolean;run:()=>Promise<void>};
 
 /** Reuse rendered looks and keep full-size edits ahead of the thumbnail strip. */
@@ -14,8 +15,8 @@ export function createPhotoPreviewRenderer(render:RenderPhoto){
    void job.run().finally(()=>{active--;drain();});
   }
  }
- return function preview(source:string,matrix:number[],thumbnail=false):Promise<string>{
-  const key=`${imageIdentity(source)}:${matrix.join(',')}:${thumbnail}`,cached=cache.get(key);
+ return function preview(source:string,matrix:number[],thumbnail=false,look?:PhotoFilmRender):Promise<string>{
+  const key=`${imageIdentity(source)}:${matrix.join(',')}:${look?.key??''}:${thumbnail}`,cached=cache.get(key);
   if(cached?.source===source){cache.delete(key);cache.set(key,cached);return cached.promise;}
   let resolve!:(value:string)=>void,reject!:(error:Error)=>void;
   const promise=new Promise<string>((yes,no)=>{resolve=yes;reject=no;}),entry={source,promise,done:false};
@@ -23,7 +24,7 @@ export function createPhotoPreviewRenderer(render:RenderPhoto){
   queue.push({source,matrix,thumbnail,run:async()=>{
    let timer:ReturnType<typeof setTimeout>|undefined;
    try{
-    const uri=await Promise.race([render(source,matrix,thumbnail?45_000:180_000),new Promise<never>((_,fail)=>{timer=setTimeout(()=>fail(new Error('Photo preview timed out. Tap to retry.')),12000);})]);
+    const uri=await Promise.race([render(source,matrix,thumbnail?45_000:180_000,look,thumbnail?128:900),new Promise<never>((_,fail)=>{timer=setTimeout(()=>fail(new Error('Photo preview timed out. Tap to retry.')),12000);})]);
     if(!uri.startsWith('data:image/jpeg;base64,')||uri.length<100)throw new Error('Couldn’t prepare this photo. Tap to retry.');
     entry.done=true;resolve(uri);
     // Only completed entries are evicted; remounts share in-flight thumbnail work.

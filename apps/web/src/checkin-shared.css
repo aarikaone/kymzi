@@ -1,0 +1,18 @@
+.checkin-shared{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;padding:18px 25px;color:#f1f5eb}
+.checkin-shared-art{position:relative;display:grid;place-items:center;width:280px;height:230px;flex-shrink:1;min-height:180px}
+.checkin-shared-ring{position:absolute;width:222px;height:222px;border:1px solid #c8beff;border-radius:50%;animation:checkin-share-ring .85s ease-out both}
+.checkin-shared-photo{width:170px;height:170px;padding:5px;border:1px solid #59754a;border-radius:25px;background:#243027;transform:rotate(-3deg);animation:checkin-share-photo .7s cubic-bezier(.16,1,.3,1) both}
+.checkin-shared-photo img{display:block;width:100%;height:100%;border-radius:20px;object-fit:cover}
+.checkin-shared-person{position:absolute;display:grid;place-items:center;width:42px;height:42px;border:1px solid currentColor;border-radius:50%;animation:checkin-share-person .75s cubic-bezier(.16,1,.3,1) both}
+.checkin-shared-person.person-0{left:12px;top:20px;color:#c8beff;background:#302540;--share-x:92px;--share-y:70px}
+.checkin-shared-person.person-1{left:220px;top:63px;color:#d5f88f;background:#25351d;--share-x:-96px;--share-y:30px;animation-delay:70ms}
+.checkin-shared-person.person-2{left:29px;top:164px;color:#a5cbff;background:#1d2c43;--share-x:80px;--share-y:-62px;animation-delay:140ms}
+.checkin-shared-check{position:absolute;right:43px;bottom:15px;display:grid;place-items:center;width:48px;height:48px;border:5px solid #090c0a;border-radius:50%;color:#17250f;background:#d5f88f;animation:checkin-share-check .45s .3s cubic-bezier(.2,1.5,.5,1) both}
+.checkin-shared h1{max-width:310px;margin:0;font-size:29px;line-height:35px;letter-spacing:-.8px;font-weight:600;text-align:center;color:#f1f5eb}
+.checkin-shared p{display:flex;align-items:center;justify-content:center;gap:6px;max-width:300px;margin:0;font-size:13px;line-height:19px;color:#afbea5;text-align:center}
+.checkin-shared p svg{color:#c8beff;flex-shrink:0}
+@keyframes checkin-share-photo{from{opacity:0;transform:translateY(25px) scale(.85) rotate(-9deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(-3deg)}}
+@keyframes checkin-share-person{from{opacity:0;transform:translate(var(--share-x),var(--share-y)) scale(.4)}to{opacity:1;transform:translate(0,0) scale(1)}}
+@keyframes checkin-share-check{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes checkin-share-ring{0%{opacity:0;transform:scale(.55)}40%{opacity:.45}100%{opacity:0;transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.checkin-shared-art>*{animation:none}.checkin-shared-ring{opacity:0}}

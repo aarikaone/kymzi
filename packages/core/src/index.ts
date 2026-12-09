@@ -204,3 +204,5 @@ export * from './roamie-cities.ts';
 export * from './invite-rewards.ts';
 
 export * from './roamie-spots.ts';
+
+export * from './spot-questions.ts';

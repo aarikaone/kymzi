@@ -1,5 +1,5 @@
 import {cleanCityJpeg,MAX_CITY_PHOTO_LENGTH} from '@rymzi/core';
-import {applyPhotoMatrix,photoColorMatrix,type PhotoRecipe} from '../../../packages/shared/photoFilters';
+import {applyPhotoRecipe,type PhotoRecipe} from '../../../packages/shared/photoFilters';
 export async function loadCheckInImage(url:string):Promise<HTMLImageElement>{return new Promise((resolve,reject)=>{const img=new Image(),timer=setTimeout(()=>reject(new Error('Couldn’t open this photo. Try a JPG or PNG.')),15000);img.onload=()=>{clearTimeout(timer);resolve(img);};img.onerror=()=>{clearTimeout(timer);reject(new Error('Choose another photo.'));};img.src=url;});}
 export async function prepareCheckInPhoto(file:File):Promise<string>{
  if(!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type)||file.size>15*1024*1024)throw new Error('Choose a photo under 15 MB (JPG, PNG, WebP or HEIC).');
@@ -8,7 +8,7 @@ export async function prepareCheckInPhoto(file:File):Promise<string>{
 export function drawCheckInPhoto(img:HTMLImageElement,canvas:HTMLCanvasElement,recipe:PhotoRecipe,size=640,zoom=1,x=50,y=50){
  canvas.width=canvas.height=size;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('Photo editing is unavailable.');
  const crop=Math.min(img.naturalWidth,img.naturalHeight)/Math.max(1,zoom);ctx.drawImage(img,(img.naturalWidth-crop)*Math.max(0,Math.min(100,x))/100,(img.naturalHeight-crop)*Math.max(0,Math.min(100,y))/100,crop,crop,0,0,size,size);
- const pixels=ctx.getImageData(0,0,size,size);applyPhotoMatrix(pixels.data,photoColorMatrix(recipe));ctx.putImageData(pixels,0,0);
+ const pixels=ctx.getImageData(0,0,size,size);applyPhotoRecipe(pixels.data,recipe,size);ctx.putImageData(pixels,0,0);
 }
 export async function exportCheckInPhoto(source:string,recipe:PhotoRecipe,zoom=1,x=50,y=50):Promise<string>{
  const img=await loadCheckInImage(source);

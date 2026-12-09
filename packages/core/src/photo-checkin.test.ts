@@ -16,8 +16,8 @@ test('photo check-ins retain selected venue details after reload without claimin
 test('venue links strip unsafe schemes and retain a clearly marked sample source',()=>{
  const safe=cleanPlaceVenue({placeId:'test',source:'sample-places',website:'javascript:alert(1)',phone:'not a phone',hours:'Daily\n9–6'});assert.equal(safe.website,undefined);assert.equal(safe.phone,undefined);assert.equal(safe.hours,'Daily9–6');assert.throws(()=>cleanPlaceVenue({placeId:'',source:'sample-places'}));
 });
-test('all 24 photo looks are finite, export identity at zero intensity and preserve opacity',()=>{
- assert.equal(PHOTO_FILTERS.length,24);assert.equal(new Set(PHOTO_FILTERS.map(p=>p.id)).size,24);
+test('all nine photo looks are finite, export identity at zero intensity and preserve opacity',()=>{
+ assert.equal(PHOTO_FILTERS.length,9);assert.equal(new Set(PHOTO_FILTERS.map(p=>p.id)).size,9);
  for(const p of PHOTO_FILTERS){const matrix=photoColorMatrix({...DEFAULT_PHOTO_RECIPE,preset:p.id});assert.equal(matrix.length,20);assert.ok(matrix.every(Number.isFinite));const pixel=applyPhotoMatrix(new Uint8ClampedArray([30,80,150,220]),matrix);assert.equal(pixel[3],220);const zero=photoColorMatrix({...DEFAULT_PHOTO_RECIPE,preset:p.id,intensity:0});assert.deepEqual([...applyPhotoMatrix(new Uint8ClampedArray([30,80,150,220]),zero)],[30,80,150,220]);}
  const mono=applyPhotoMatrix(new Uint8ClampedArray([150,80,30,255]),photoColorMatrix({...DEFAULT_PHOTO_RECIPE,preset:'mono'}));assert.equal(mono[0],mono[1]);assert.equal(mono[1],mono[2]);
 });

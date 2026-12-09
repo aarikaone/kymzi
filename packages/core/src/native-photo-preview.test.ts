@@ -27,3 +27,8 @@ test('does not reuse a different photo or a different adjustment',async()=>{
  let calls=0;const preview=createPhotoPreviewRenderer(async()=>{calls++;return jpeg;});
  await preview('first-photo',[1]);await preview('second-photo',[1]);await preview('first-photo',[2]);assert.equal(calls,3);
 });
+
+test('different film cubes do not share a cached image when the tuning matrix is identical',async()=>{
+ let calls=0;const preview=createPhotoPreviewRenderer(async()=>{calls++;return jpeg;});
+ await preview('photo',[1],true,{key:'coast',cube:[],dimension:17,grain:0});await preview('photo',[1],true,{key:'alpine',cube:[],dimension:17,grain:0});assert.equal(calls,2);
+});

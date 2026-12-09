@@ -1,26 +1,22 @@
-import {useLayoutEffect,useRef,useState} from 'react';
-import {groupRoamieSpots,roamieCities,travelCityById,parseMapsPlaceLink,publicCdnImage,type CountryId,type PreviewState} from '@rymzi/core';
-import {cityBoardColumns,cityBoardTiles,type CityBoardFilter} from '../../../packages/shared/roamieCityBoard';
+import {useState} from 'react';
+import {roamieCities,travelCityById,parseMapsPlaceLink,type CountryId,type PreviewState} from '@rymzi/core';
+import {cityPostcards} from '../../../packages/shared/cityPostcards';
+import type {CityBoardFilter} from '../../../packages/shared/roamieCityBoard';
+import {CityPostcardDeck} from './CityPostcardDeck';
 import {GuidePlaceArt} from './TravelArt';
-import {SharedSpotCard} from './SharedSpot';
 import {PlacePage} from './PlacePage';
 import {useCityPlaces} from './useCityPlaces';
 import {shareGem} from './shareGem';
 import {Icon} from './icons';
 import './roamie-city-board.css';
-export type CityBoardSnapshot={filter:CityBoardFilter;top:number;limit:number};
-export function RoamieCityBoard({state,now,id,onSpot,onAttraction,onPal,initial,onRemember}:{state:PreviewState;now:Date;id:CountryId;onSpot:(postId:string)=>void;onAttraction:(id:string)=>void;onPal:(id:string)=>void;initial?:CityBoardSnapshot;onRemember?:(s:CityBoardSnapshot)=>void}){
- const collection=roamieCities(state,now).find(c=>c.country.id===id),guide=useCityPlaces(collection?id:null),[filter,setFilter]=useState<CityBoardFilter>(initial?.filter??'all'),[limit,setLimit]=useState(initial?.limit??24),root=useRef<HTMLElement>(null);
- useLayoutEffect(()=>{const frame=requestAnimationFrame(()=>{const parent=root.current?.closest('.app-main');if(parent)parent.scrollTop=initial?.top??0;});return()=>cancelAnimationFrame(frame);},[]);
- if(!collection)return <div className="place-page"><p>This city isn’t in your collection yet.</p></div>;
- const {country,roamies,posts}=collection,spots=groupRoamieSpots(collection,state.profile!,guide.places),shared=filter==='attractions'?[]:spots,attractions=filter==='posts'?[]:cityBoardTiles(guide.places,posts,filter==='attractions'?'attractions':'all').filter(t=>t.type==='attraction'),visibleShared=shared.slice(0,limit),columns=cityBoardColumns(attractions.slice(0,Math.max(0,limit-visibleShared.length)));
- function remember(){onRemember?.({filter,limit,top:root.current?.closest('.app-main')?.scrollTop??0});}
- return <section ref={root} className="roamie-city-board" aria-label={`${country.city} photo board`}><header className="city-board-header"><span>{spots.length} shared {spots.length===1?'spot':'spots'}</span>{roamies.length>0&&<div className="city-board-roamies">{roamies.slice(0,4).map(r=><button key={r.id} aria-label={`View ${r.name} in ${country.city}`} onClick={()=>{remember();onPal(r.id);}}><img src={publicCdnImage(`/avatars/${r.avatar}.webp`)} alt=""/></button>)}<small>{roamies.length} {roamies.length===1?'Roamie':'Roamies'}</small></div>}</header>
- <div className="city-board-filters" role="group" aria-label="City photos">{([{id:'all',label:'All'},{id:'posts',label:'Shared'},{id:'attractions',label:'Attractions'}] as const).map(f=><button key={f.id} aria-label={f.id==='posts'?'Roamie posts':f.label} aria-pressed={filter===f.id} onClick={()=>{setFilter(f.id);setLimit(24);}}>{f.label}</button>)}</div>
- <div role="list" aria-label={`${country.city} places`} className="city-board-layers">{visibleShared.length>0&&<div className="shared-spots" role="presentation">{visibleShared.map(spot=><SharedSpotCard key={spot.id} spot={spot} onOpen={()=>{remember();onSpot(spot.posts[0].id);}}/>)}</div>}<div className="city-photo-masonry">{columns.map((column,i)=><div className="city-photo-column" key={i} role="presentation">{column.map(tile=><article key={tile.id} role="listitem" data-city-tile="attraction"><button className="city-photo-pin" aria-label={`Open attraction ${tile.name}`} onClick={()=>{remember();onAttraction(tile.place.id);}}><span className="city-photo-pin-image" style={{aspectRatio:tile.ratio}}><GuidePlaceArt place={tile.place}/></span><strong>{tile.name}</strong></button></article>)}</div>)}</div></div>
- {guide.loading&&filter!=='posts'&&<div className="city-board-skeletons" role="status" aria-label="Loading attractions"><span/><span/></div>}{guide.error&&filter!=='posts'&&<div className="city-board-empty"><p role="alert">{guide.error}</p><button onClick={guide.retry}>Retry attractions</button></div>}
- {!shared.length&&!attractions.length&&(filter==='posts'||!guide.loading&&!guide.error)&&<div className="city-board-empty"><Icon name="camera" size={28}/><p>{filter==='posts'?'No shared places here yet.':'More places are on their way.'}</p>{filter==='posts'&&<button onClick={()=>setFilter('attractions')}>See attractions<Icon name="arrow" size={16}/></button>}</div>}
- {shared.length+attractions.length>limit&&<button className="place-secondary city-board-more" onClick={()=>setLimit(n=>n+24)}>More places<Icon name="plus" size={17}/></button>}
+import './city-postcards.css';
+export type CityBoardSnapshot={filter:CityBoardFilter;top:number;limit:number;cardId?:string};
+export function RoamieCityBoard({state,now,id,onSpot,onPost,onAttraction,onPal,onFavorite,onQuestion,initial,onRemember}:{state:PreviewState;now:Date;id:CountryId;onSpot:(postId:string)=>void;onPost:(postId:string)=>void;onAttraction:(id:string)=>void;onPal:(id:string)=>void;onFavorite:(id:string)=>void;onQuestion:(postId:string,body:string)=>void|Promise<void>;initial?:CityBoardSnapshot;onRemember?:(s:CityBoardSnapshot)=>void}){
+ const collection=roamieCities(state,now).find(c=>c.country.id===id),guide=useCityPlaces(collection?id:null);
+ if(!collection||!state.profile)return <div className="city-board-empty"><p>This city isn’t in your collection yet.</p></div>;
+ const cards=cityPostcards(collection,state.profile,guide.places);
+ return <section className="city-deck-page" aria-label={`${collection.country.city} photo board`}><CityPostcardDeck cards={cards} state={state} initialId={initial?.cardId} onChange={cardId=>onRemember?.({filter:'all',top:0,limit:10,cardId})} onFavorite={onFavorite} onPost={onPost} onSpot={onSpot} onPal={onPal} onQuestion={onQuestion}/>
+  <div className="city-deck-attractions"><div className="city-deck-attraction-heading"><h2>Explore nearby</h2><Icon name="compass" size={17}/></div><div className="city-deck-attraction-rail" aria-label={`${collection.country.city} attractions`} role="list">{guide.places.map(place=><article key={place.id} role="listitem"><button aria-label={`Open attraction ${place.name}`} onClick={()=>onAttraction(place.id)}><span className="city-deck-attraction-image"><GuidePlaceArt place={place}/></span><strong>{place.name}</strong><small>{place.kind}</small></button></article>)}{guide.loading&&[0,1,2].map(i=><span key={i} className="city-deck-attraction-skeleton" aria-hidden="true"/>)}</div>{guide.loading&&<span className="city-deck-announcement" role="status">Loading attractions</span>}{guide.error&&<div className="city-deck-load-error"><span role="alert">{guide.error}</span><button onClick={guide.retry}>Retry</button></div>}{!guide.loading&&!guide.error&&!guide.places.length&&<p className="city-deck-load-error">More places are on their way.</p>}</div>
  </section>;
 }
 /** Catalogue attractions use the same image, location and fixed action dock as feed places. */

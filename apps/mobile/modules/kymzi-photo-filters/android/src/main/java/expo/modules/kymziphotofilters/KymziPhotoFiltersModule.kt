@@ -52,7 +52,7 @@ private object PhotoRenderer {
     require(dimensions.outWidth > 0 && dimensions.outHeight > 0 && dimensions.outWidth.toLong() * dimensions.outHeight <= 25_000_000) { "Choose another photo." }
     return requireNotNull(BitmapFactory.decodeByteArray(data, 0, data.size)) { "Choose another photo." }
   }
-  fun render(context: Context, input: Bitmap, matrix: List<Double>, size: Int): Bitmap {
+  fun render(context: Context, input: Bitmap, matrix: List<Double>, size: Int, look: PhotoFilmOptions? = null): Bitmap {
     require(matrix.size == 20 && matrix.all { it.isFinite() && kotlin.math.abs(it) <= 10 }) { "Choose another filter." }
     val side = min(input.width, input.height)
     val crop = Bitmap.createBitmap(input, (input.width-side)/2, (input.height-side)/2, side, side)
@@ -60,15 +60,18 @@ private object PhotoRenderer {
     if (crop !== input && crop !== scaled) crop.recycle()
     try {
       val gpu = GPUImage(context.applicationContext)
-      gpu.setFilter(PhotoMatrixFilter(matrix))
-      return requireNotNull(gpu.getBitmapWithFilterApplied(scaled)) { "Couldn’t prepare this photo." }
+      val film = look?.let { PhotoFilmFilter(matrix, it, size) }
+      gpu.setFilter(film ?: PhotoMatrixFilter(matrix))
+      try { return requireNotNull(gpu.getBitmapWithFilterApplied(scaled)) { "Couldn’t prepare this photo." } }
+      finally { film?.recycleBitmap() }
     } finally { if (scaled !== input) scaled.recycle() }
   }
-  fun export(context: Context, source: String, matrix: List<Double>, maxLength: Int): String {
+  fun export(context: Context, source: String, matrix: List<Double>, maxLength: Int, look: PhotoFilmOptions? = null): String {
     val input = decode(source)
     try {
-      for (size in listOf(900,720,540,420)) {
-        val image = render(context, input, matrix, size)
+      val sizes = if ((look?.previewSize ?: 0) > 0) listOf(look!!.previewSize.coerceIn(32,900)) else listOf(900,720,540,420)
+      for (size in sizes) {
+        val image = render(context, input, matrix, size, look)
         try {
           for (quality in listOf(86,70,50,32)) {
             val bytes = ByteArrayOutputStream()
@@ -89,6 +92,9 @@ class KymziPhotoFiltersModule : Module() {
     Constants("engine" to "GPUImage")
     AsyncFunction("renderAsync") { source: String, matrix: List<Double>, maxLength: Int ->
       PhotoRenderer.export(requireNotNull(appContext.reactContext), source, matrix, maxLength)
+    }
+    AsyncFunction("renderLookAsync") { source: String, matrix: List<Double>, look: PhotoFilmOptions, maxLength: Int ->
+      PhotoRenderer.export(requireNotNull(appContext.reactContext), source, matrix, maxLength, look)
     }
     View(PhotoFilterView::class) {
       Events("onReady", "onError")

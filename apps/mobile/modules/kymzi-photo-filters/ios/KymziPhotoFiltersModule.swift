@@ -15,7 +15,15 @@ enum PhotoRenderError: LocalizedError {
   }
 }
 
+struct PhotoFilmOptions: Record {
+  @Field var cube: [Double] = []
+  @Field var dimension: Int = 17
+  @Field var grain: Double = 0
+  @Field var previewSize: Int = 0
+}
+
 enum PhotoRenderer {
+  static let grainKernel = CIColorKernel(source: "kernel vec4 kymziGrain(__sample pixel, float amount) { vec2 p = floor(destCoord()); float n = fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453) - 0.5; return vec4(clamp(pixel.rgb + vec3(n * amount), 0.0, 1.0), pixel.a); }")
   static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
   static let context: CIContext = {
     let options: [CIContextOption: Any] = [.workingColorSpace: colorSpace, .outputColorSpace: colorSpace, .cacheIntermediates: false]
@@ -31,26 +39,42 @@ enum PhotoRenderer {
       image.extent.width * image.extent.height <= 25_000_000 else { throw PhotoRenderError.invalidPhoto }
     return image
   }
-  static func render(_ source: CIImage, matrix: [Double], size: Int) throws -> CGImage {
+  static func render(_ source: CIImage, matrix: [Double], size: Int, look: PhotoFilmOptions? = nil) throws -> CGImage {
     guard matrix.count == 20, matrix.allSatisfy({ $0.isFinite && abs($0) <= 10 }),
       let filter = CIFilter(name: "CIColorMatrix") else { throw PhotoRenderError.invalidLook }
     let side = min(source.extent.width, source.extent.height)
     let rect = CGRect(x: source.extent.midX-side/2, y: source.extent.midY-side/2, width: side, height: side)
     let scale = CGFloat(max(32, min(1080, size))) / side
-    let image = source.cropped(to: rect).transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY)).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+    var image = source.cropped(to: rect).transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY)).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+    if let look {
+      guard look.dimension == 17, look.cube.count == 17 * 17 * 17 * 4,
+        look.cube.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
+        look.grain.isFinite, look.grain >= 0, look.grain <= 0.1 else { throw PhotoRenderError.invalidLook }
+      let floats = look.cube.map(Float.init)
+      let data = floats.withUnsafeBytes { Data($0) }
+      guard let cube = CIFilter(name: "CIColorCubeWithColorSpace", parameters: [kCIInputImageKey: image, "inputCubeDimension": look.dimension, "inputCubeData": data, "inputColorSpace": colorSpace]),
+        let graded = cube.outputImage else { throw PhotoRenderError.renderingFailed }
+      image = graded
+    }
     filter.setValue(image, forKey: kCIInputImageKey)
     for (row, key) in ["inputRVector", "inputGVector", "inputBVector", "inputAVector"].enumerated() {
       let n = row * 5
       filter.setValue(CIVector(x: matrix[n], y: matrix[n+1], z: matrix[n+2], w: matrix[n+3]), forKey: key)
     }
     filter.setValue(CIVector(x: matrix[4], y: matrix[9], z: matrix[14], w: matrix[19]), forKey: "inputBiasVector")
-    guard let output = filter.outputImage, let result = context.createCGImage(output, from: image.extent, format: .RGBA8, colorSpace: colorSpace) else { throw PhotoRenderError.renderingFailed }
+    guard var output = filter.outputImage else { throw PhotoRenderError.renderingFailed }
+    if let look, look.grain > 0 {
+      guard let grainKernel, let textured = grainKernel.apply(extent: image.extent, arguments: [output, look.grain]) else { throw PhotoRenderError.renderingFailed }
+      output = textured
+    }
+    guard let result = context.createCGImage(output, from: image.extent, format: .RGBA8, colorSpace: colorSpace) else { throw PhotoRenderError.renderingFailed }
     return result
   }
-  static func export(_ source: String, matrix: [Double], maxLength: Int) throws -> String {
+  static func export(_ source: String, matrix: [Double], maxLength: Int, look: PhotoFilmOptions? = nil) throws -> String {
     let input = try decode(source), limit = max(10_000, min(180_000, maxLength))
-    for size in [900, 720, 540, 420] {
-      let image = UIImage(cgImage: try render(input, matrix: matrix, size: size))
+    let sizes = (look?.previewSize ?? 0) > 0 ? [max(32, min(900, look!.previewSize))] : [900, 720, 540, 420]
+    for size in sizes {
+      let image = UIImage(cgImage: try render(input, matrix: matrix, size: size, look: look))
       for quality in [0.86, 0.70, 0.50, 0.32] {
         if let data = image.jpegData(compressionQuality: quality) {
           let result = "data:image/jpeg;base64," + data.base64EncodedString()
@@ -68,6 +92,9 @@ public final class KymziPhotoFiltersModule: Module {
     Constants(["engine": "Core Image"])
     AsyncFunction("renderAsync") { (source: String, matrix: [Double], maxLength: Int) -> String in
       try PhotoRenderer.export(source, matrix: matrix, maxLength: maxLength)
+    }
+    AsyncFunction("renderLookAsync") { (source: String, matrix: [Double], look: PhotoFilmOptions, maxLength: Int) -> String in
+      try PhotoRenderer.export(source, matrix: matrix, maxLength: maxLength, look: look)
     }
     View(PhotoFilterView.self) {
       Events("onReady", "onError")
