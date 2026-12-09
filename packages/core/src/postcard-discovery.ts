@@ -38,7 +38,7 @@ export function readPostcardDiscovery(value:unknown,profile:PreviewState['profil
  const raw=value as PostcardDiscovery,cards=previewCards(profile.ageBand,blocked),out:PostcardDiscovery={active:null,results:[]},date=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.parse(v)),valid=(card:DiscoveryCard|undefined,answers:unknown)=>!!card&&Array.isArray(answers)&&answers.every((a,i)=>typeof a==='string'&&questionById(card.questionIds[i])?.choices?.some(c=>c.label===a));
  const drop=readDailyBottleDrop(raw.drop,profile,blocked);if(drop)out.drop=drop;const resolve=(id?:string)=>id?dailyBottleCard(profile,id,blocked)??cards.find(c=>c.id===id):undefined;
  const a=raw.active,card=resolve(a?.cardId);if(a&&date(a.startedAt)&&Array.isArray(a.answers)&&a.answers.length<3&&valid(card,a.answers)&&(!a.answers.length||date(a.chargedAt)))out.active={cardId:a.cardId,answers:[...a.answers],startedAt:a.startedAt,chargedAt:a.answers.length?a.chargedAt:null};
- for(const result of Array.isArray(raw.results)?raw.results.slice(-60):[]){const c=resolve(result?.cardId);if(!result||typeof result.id!=='string'||result.id.length>200||!date(result.at)||result.answers?.length!==3||!valid(c,result.answers)||out.results.some(r=>r.id===result.id||result.cardId.startsWith('daily-bottle:')&&r.cardId===result.cardId))continue;out.results.push({id:result.id,cardId:result.cardId,answers:[...result.answers],at:result.at});}
+ for(const result of Array.isArray(raw.results)?raw.results:[]){const c=resolve(result?.cardId);if(!result||typeof result.id!=='string'||result.id.length>200||!date(result.at)||result.answers?.length!==3||!valid(c,result.answers)||out.results.some(r=>r.id===result.id||result.cardId.startsWith('daily-bottle:')&&r.cardId===result.cardId))continue;out.results.push({id:result.id,cardId:result.cardId,answers:[...result.answers],at:result.at});}
  return out;
 }
 export function discoveryAllowance(state:PreviewState,now=new Date()){
@@ -64,7 +64,7 @@ export function answerPostcardPlay(state:PreviewState,answer:string,now=new Date
  const discovery=next.postcardDiscovery!,answers=[...a.answers,answer],chargedAt=a.chargedAt??now.toISOString();if(answers.length<3)return {...next,postcardDiscovery:{...discovery,active:{...a,answers,chargedAt}}};
  const result={id:`postcard-play:${card.id}:${now.toISOString()}:${d.results.length}`,cardId:card.id,answers,at:now.toISOString()},score=postcardScore(card,answers),proofId=`postcard-open:${card.id}`,connection=connectionFor(state.social,card.ownerId,state.profile!.ageBand,state.blocked),exists=state.social.proofs.some(p=>p.playId===proofId&&p.peerId===card.ownerId);
  const social=score.connects&&!exists&&!connection?{...state.social,proofs:[...state.social.proofs,{playId:proofId,peerId:card.ownerId,countryId:card.cityId as CountryId,at:result.at,questionIds:[...card.questionIds],simulated:true as const,demoAnswers:Object.fromEntries(card.questionIds.map((id,i)=>[id,card.picks[i]]))}]}:state.social;
- return {...next,social,postcardDiscovery:{...discovery,active:null,results:[...discovery.results,result].slice(-60)}};
+ return {...next,social,postcardDiscovery:{...discovery,active:null,results:[...discovery.results,result]}};
 }
 export function randomPostcard(state:PreviewState,rng:()=>number=Math.random,now=new Date()){
  const active=state.postcardDiscovery?.active;if(active?.chargedAt)return discoveryCard(state,active.cardId);

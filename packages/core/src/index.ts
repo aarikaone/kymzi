@@ -206,3 +206,5 @@ export * from './invite-rewards.ts';
 export * from './roamie-spots.ts';
 
 export * from './spot-questions.ts';
+
+export * from './opened-bottles.ts';
