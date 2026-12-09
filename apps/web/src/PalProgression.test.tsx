@@ -1,7 +1,7 @@
 import {publicCdnImage} from '@rymzi/core';
 import {chooseTravelAnswer} from './test-choice-helpers';
 import {it,expect,vi,beforeEach,afterEach} from 'vitest';
-import {render,screen,fireEvent,waitFor} from '@testing-library/react';
+import {render,screen,fireEvent,waitFor,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {emptyPreview,beginDaily,answerDaily,completeDemoPlay,beginPalPlay,palSummaries,type PreviewState} from '@rymzi/core';
 import {LegacyPreview as App} from './App';
@@ -23,7 +23,7 @@ it.each([3,5])('keeps an older %i-match connection avatar-only and message-only 
 });
 it('opens the connected-Roamie feed, shows uncovered city photos and counts, and keeps a normal four-tab bar',async()=>{
  seed(1);const user=userEvent.setup();render(<App/>);expect(screen.getByRole('heading',{name:'From your Roamies'})).toBeTruthy();expect(screen.getAllByRole('button',{name:'Open @luna_jp in Tokyo'}).length).toBeGreaterThan(0);expect(screen.getAllByRole('img',{name:/^Illustration for /})[0]).toBeTruthy();expect(document.querySelector('.floating-nav')).toBeNull();expect(document.body.textContent).not.toMatch(/\bDemo\b/);
- await user.click(screen.getByRole('button',{name:'Places'}));expect(screen.getByRole('button',{name:'Explore Tokyo, Japan'})).toBeTruthy();expect(screen.getByText('1 Roamie')).toBeTruthy();await user.click(screen.getByRole('button',{name:'Explore Tokyo, Japan'}));expect(screen.getByRole('region',{name:'Tokyo photo board'})).toBeTruthy();expect((await screen.findAllByRole('button',{name:/^Open Roamie post /})).length).toBeGreaterThan(0);await user.click(screen.getByRole('button',{name:'Go back'}));expect(screen.getByRole('button',{name:'Explore Tokyo, Japan'})).toBeTruthy();
+ await user.click(screen.getByRole('button',{name:'Places'}));expect(screen.getByRole('button',{name:'Explore Tokyo, Japan'})).toBeTruthy();expect(within(screen.getByLabelText('Your uncovered world')).getByText('1 Roamie')).toBeTruthy();await user.click(screen.getByRole('button',{name:'Explore Tokyo, Japan'}));expect(screen.getByRole('region',{name:'Tokyo photo board'})).toBeTruthy();expect((await screen.findAllByRole('button',{name:/^Open .+, \d+ Roamies? shared this spot$/})).length).toBeGreaterThan(0);await user.click(screen.getByRole('button',{name:'Go back'}));expect(screen.getByRole('button',{name:'Explore Tokyo, Japan'})).toBeTruthy();
 },15000);
 it('opens an anonymous city DM before five matches without exposing a real photo',async()=>{const s=seed(1),id=palSummaries(s)[0].id;route('/chat/'+id);render(<App/>);await waitFor(()=>expect(screen.getByRole('log',{name:'Conversation'})).toBeTruthy());expect(screen.getByRole('textbox',{name:'Your message'})).toBeTruthy();expect(screen.queryByLabelText('@luna_jp’s fictional profile photo')).toBeNull();expect(document.body.textContent).not.toMatch(/Luna/);});
 

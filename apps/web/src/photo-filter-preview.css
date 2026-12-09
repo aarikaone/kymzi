@@ -1,0 +1,6 @@
+.photo-filter-preview{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:#17231b}
+.photo-filter-preview>img,.photo-filter-preview>canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.photo-filter-spinner{position:absolute;top:9px;right:9px;width:17px;height:17px;border:2px solid #819168;border-top-color:#d5f88f;border-radius:50%;box-shadow:0 0 0 5px #09100ebb;animation:photo-filter-spin .8s linear infinite}
+.photo-filter-retry{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;background:#09100e55;color:#d5f88f;font-size:27px}
+@keyframes photo-filter-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.photo-filter-spinner{animation:none}}

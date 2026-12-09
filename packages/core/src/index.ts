@@ -202,3 +202,5 @@ export * from './photo-checkin.ts';
 export * from './roamie-cities.ts';
 
 export * from './invite-rewards.ts';
+
+export * from './roamie-spots.ts';

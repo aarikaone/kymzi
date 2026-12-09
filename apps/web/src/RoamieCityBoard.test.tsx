@@ -12,9 +12,10 @@ it('opens a city photo board and reuses the feed detail for shared places, prese
  expect(within(board).getByRole('list',{name:'Tokyo places'})).toBeTruthy();await within(board).findAllByRole('button',{name:/^Open attraction /});
  const post=roamieCities(s,NOW).find(c=>c.country.id==='JP')!.posts[0];
  await u.click(within(board).getByRole('button',{name:'Roamie posts'}));expect(within(board).queryByRole('button',{name:/^Open attraction /})).toBeNull();
- await u.click(within(board).getByRole('button',{name:`Open Roamie post ${post.name} by ${post.alias}`}));
+ await u.click(within(board).getByRole('button',{name:`Open ${post.name}, 1 Roamie shared this spot`}));
+ const shared=await screen.findByRole('region',{name:`${post.name} through your Roamies`});await u.click(within(shared).getByRole('button',{name:`Open ${post.alias}’s post at ${post.name}`}));
  expect(window.location.hash).toBe('#/journal/'+encodeURIComponent(post.id));expect(document.querySelector('.place-detail-page')).toBeTruthy();expect(document.querySelector('.checkin-detail-location')?.textContent).toContain('Tokyo');expect(screen.getByRole('group',{name:'Place actions'})).toBeTruthy();
- await u.click(screen.getByRole('button',{name:'Go back'}));expect(await screen.findByRole('region',{name:'Tokyo photo board'})).toBeTruthy();expect(screen.getByRole('button',{name:'Roamie posts'}).getAttribute('aria-pressed')).toBe('true');
+ await u.click(screen.getByRole('button',{name:'Go back'}));await screen.findByRole('region',{name:`${post.name} through your Roamies`});await u.click(screen.getByRole('button',{name:'Go back'}));expect(await screen.findByRole('region',{name:'Tokyo photo board'})).toBeTruthy();expect(screen.getByRole('button',{name:'Roamie posts'}).getAttribute('aria-pressed')).toBe('true');
  await u.click(screen.getByRole('button',{name:'Go back'}));expect(await screen.findByRole('button',{name:'Explore Tokyo, Japan'})).toBeTruthy();
 });
 it('opens a catalogue attraction with location and fixed actions, and saves it to Favorites',async()=>{
