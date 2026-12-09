@@ -10,9 +10,6 @@ import {perfectDayPicks,dayCardPicks} from '@rymzi/core';
 import {FoundingHome,FounderBadge,PerfectDayPlay,PerfectDayCard} from './PerfectDay';
 import {CheckInGoal} from './PlaceExperience';
 import {isPhotoFavorite,cameraFavoriteId} from '@rymzi/core';
-import {PalRail} from './ExploreExperience';
-import {PalVisitCard} from './PalVisitCard';
-import {palSummaries} from '@rymzi/core';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {LAUNCH_GUIDES,worldStats,palUpdates,cityMeetupNotice,cityMeetupActive,isAdult,palFindingProgress,attractionsForCountry,countryById,homeMonthShots,launchMoments,photoMonthProgress,remainingDailyPlays,hasDailyProgress,dailyStatus,countdownParts,friendScore,challengeURL,challengeToken,inviteFromToken,replyFromToken,readFriendReply,inviteQuestions,answerFriendInvite,createSetupProfile,type PreviewState,type CountryId,type FriendReply,type PalUpdate,type FriendInvite,type Profile} from '@rymzi/core';
 import {Icon} from './icons';
@@ -47,11 +44,10 @@ export function LaunchPhotos({state,onCapture,onRemove,onFavorite}:{state:Previe
 export function PostcardArt({reply}:{reply:FriendReply}){if(reply.invite.kind==='friend')return <div className="launch-postcard"><Pair owner={reply.invite.person} guest={reply.person}/><strong>Friend</strong><p>{profileDisplayName(reply.person)} joined Kymzi.</p></div>;const score=friendScore(reply);return <div className="launch-postcard"><Pair owner={reply.invite.person} guest={reply.person}/><strong className="launch-postcard-score">{score.percentage}<small>%</small></strong><span className="launch-postcard-dots" aria-label={score.shared+' of 3 answers matched'}>{score.matched.map((same,i)=><i key={i} className={same?'matched':''}><Icon name={same?'check':'close'} size={18}/></i>)}</span><p>{score.connects?'Your travel days click.':'Different travel vibes. Match 2 of 3 to connect.'}</p><span className="launch-postcard-ids">{profileDisplayName(reply.invite.person)} × {profileDisplayName(reply.person)}</span></div>;}
 export function LaunchPostcards({state,onPlay,onOpen}:{state:PreviewState;onPlay:()=>void;onOpen:(reply:FriendReply)=>void}){const cards=state.launch?.postcards??[];return <div className="launch-page"><header><h1 className="page-heading">Little connections.</h1><p>Your shared postcards.</p></header>{cards.length?<div className="launch-postcard-list">{cards.slice().reverse().map(reply=><button key={reply.id} aria-label={`Open ${friendScore(reply).shared} of 3 postcard`} onClick={()=>onOpen(reply)}><PostcardArt reply={reply}/></button>)}</div>:<div className="launch-empty"><Icon name="stamp" size={64}/><h2 className="page-heading">One friend.{' '}Your first postcard.</h2><p>Complete a challenge together.</p></div>}<div className="launch-bottom"><button className="button" onClick={onPlay}>Start a challenge<Icon name="arrow"/></button></div></div>;}
 export function LaunchProfile({state,now,onEdit,onTasks,onCards,onOpened,onPhotos,onAbout,onSchedule,onPal,onCircle,onClear,onInvite,onFeed,travel,onTravel}:StateProps&{onEdit:()=>void;onTasks:()=>void;onCards:()=>void;onOpened:()=>void;onPhotos:()=>void;onAbout:()=>void;onSchedule?:()=>void;travel?:ReactNode;onTravel?:()=>void;onCircle?:()=>void;onInvite?:()=>void;onFeed?:()=>void;onClear?:()=>void|Promise<void>;onPal:(id:string)=>void}){
- const p=state.profile!,pals=palSummaries(state),circle=palFindingProgress(state);
- return <SimpleProfile state={state} onEdit={onEdit} travel={travel} onTravel={onTravel} onClear={onClear} onInvite={onInvite??onCircle} onFeed={onFeed} roamies={circle.canPlay&&pals.length>0?<section className="profile-pals-section" aria-label="Your Roamies"><h2 className="page-heading">Your Roamies</h2><PalRail state={state} now={now} onPal={onPal}/><PalVisitCard state={state} now={now} onOpen={onPal}/></section>:undefined} items={[
+ const p=state.profile!;
+ return <SimpleProfile state={state} onEdit={onEdit} travel={travel} onTravel={onTravel} onClear={onClear} onInvite={onInvite??onCircle} onFeed={onFeed} items={[
   {label:'My shared places',icon:'pin',onClick:onPhotos},
   ...(p.ageBand!=='10-12'?[{label:'Opened bottles',icon:'layers',onClick:onOpened}]:[]),
-  ...(p.ageBand!=='10-12'?[{label:'My postcards',icon:'stamp',onClick:onCards}]:[]),
   ...(state.daily.lastCompletedAt&&onSchedule?[{label:'Daily play time',icon:'clock',onClick:onSchedule}]:[]),
   {label:'About Kymzi',icon:'info',onClick:onAbout},
  ]}/>;
